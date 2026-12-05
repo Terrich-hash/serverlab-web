@@ -91,7 +91,7 @@ async function auth(req,env,url,match,upstream){
       .bind(await hash(state),await hash(browser),key,verifier,seconds()+600).run();
     const to=new URL(p.authorize);
     to.search=new URLSearchParams({client_id:env[key.toUpperCase()+"_CLIENT_ID"],
-      redirect_uri:buildCallback(env,key),response_type:"code",state,code_challenge:await hash(verifier),code_challenge_method:"S256"});
+      redirect_uri:buildCallback(env,key),response_type:"code",state,code_challenge:await hash(verifier),code_challenge_method:"S256"}).toString();
     if(p.scope)to.searchParams.set("scope",p.scope);
     return redirect(to.href,[cookie(loginCookie,browser,600)]);
   }

@@ -265,7 +265,7 @@ async function setupAccount(){
       by("reward-jump").hidden=true;
       accountNote("Account progress loaded. Import guest progress if you want to keep it.");
     }else accountNote({retry:"Sign-in could not be completed. Try again.",cancelled:"Sign-in canceled.",unavailable:"That sign-in provider is not available yet."}[notice]||
-      (data.providers.length?"No account needed to try a lab.":"Account sign-in isn’t configured yet."));
+      (data.providers.length===2?"No account needed to try a lab.":data.providers.includes("github")?"GitHub sign-in is available. Google sign-in isn’t set up yet.":data.providers.includes("google")?"Google sign-in is available. GitHub sign-in isn’t set up yet.":"Account sign-in isn’t configured yet."));
   }catch{accountNote("Sign-in is temporarily unavailable. Guest labs still work.");}
   updateAccountControls();
 }
