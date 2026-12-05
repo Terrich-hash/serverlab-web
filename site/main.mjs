@@ -1,7 +1,7 @@
 import {emulatorOptions,wireBoot} from "./guest.mjs";
 import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs";
 import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs";
-import {unlockedBadges,captionFor,downloadBadge} from "./rewards.mjs";
+import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs";
 import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs";
 
 const by = id => document.getElementById(id);
@@ -306,6 +306,13 @@ by("status-filter").addEventListener("change",drawCatalog);
 by("clear-filters").addEventListener("click",()=>{
   by("search-incidents").value=""; by("track-filter").value="all"; by("status-filter").value="all"; drawCatalog();
 });
+const badgeNameInput=by("badge-name");
+const updateBadgeNamePreview=()=>{
+  by("badge-name-preview").textContent=badgeName(badgeNameInput.value)||"No name added";
+};
+badgeNameInput.addEventListener("input",updateBadgeNamePreview);
+window.addEventListener("pageshow",updateBadgeNamePreview);
+updateBadgeNamePreview();
 by("refresh-board").addEventListener("click",loadBoard);
 if("IntersectionObserver" in window){
   const observer=new IntersectionObserver((entries)=>{
