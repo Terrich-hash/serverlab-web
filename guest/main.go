@@ -1,0 +1,105 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"os/signal"
+	"strings"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+const config = "/root/serverlab/upstream.conf"
+const expected = "{\"service\":\"inventory\",\"status\":\"ok\"}\n"
+const inventoryAddress = "127.0.0.1:9000"
+const gatewayAddress = "127.0.0.1:8080"
+
+func target() (string, error) {
+	raw, err := os.ReadFile(config)
+	if err != nil { return "", err }
+	port := strings.TrimSpace(string(raw))
+	if port != "9000" && port != "9001" { return "", fmt.Errorf("expected upstream port 9000 or 9001") }
+	return "127.0.0.1:" + port, nil
+}
+
+func inventory() {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/health" && r.URL.Path != "/" {
+			http.NotFound(w,r)
+			return
+		}
+		w.Header().Set("Content-Type","application/json")
+		fmt.Fprint(w,expected)
+	})
+	server := &http.Server{Addr: inventoryAddress, Handler: handler, ReadHeaderTimeout:3*time.Second}
+	log.Fatal(server.ListenAndServe())
+}
+
+func gateway() {
+	var loaded atomic.Value
+	update := func() error {
+		address, err := target()
+		if err != nil { return err }
+		loaded.Store(address)
+		log.Printf("loaded upstream %s",address)
+		return nil
+	}
+	if err := update(); err != nil {log.Fatal(err)}
+	hup := make(chan os.Signal, 1)
+	signal.Notify(hup, syscall.SIGHUP)
+	go func(){
+		for range hup {
+			if err := update(); err != nil { log.Printf("reload rejected: %v",err) }
+		}
+	}()
+	p := &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(&url.URL{Scheme:"http", Host:loaded.Load().(string)})
+		},
+		Transport: &http.Transport{
+			DialContext: (&net.Dialer{Timeout: 2*time.Second}).DialContext,
+			ResponseHeaderTimeout: 2*time.Second,
+			DisableKeepAlives: true,
+		},
+		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			log.Printf("upstream %s failed: %v", loaded.Load(), err)
+			http.Error(w,"502 Bad Gateway",http.StatusBadGateway)
+		},
+	}
+	log.Fatal((&http.Server{Addr:gatewayAddress, Handler:p, ReadHeaderTimeout:3*time.Second}).ListenAndServe())
+}
+
+func probe(verify bool) {
+	client := &http.Client{Timeout:3*time.Second}
+	res, err := client.Get("http://"+gatewayAddress+"/health")
+	if err != nil { log.Fatal(err) }
+	defer res.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(res.Body, 4096))
+	if err != nil { log.Fatal(err) }
+	fmt.Printf("HTTP %d\n%s",res.StatusCode,body)
+	if verify {
+		if res.StatusCode != 200 || string(body) != expected {
+			fmt.Fprintln(os.Stderr,"NOT RECOVERED")
+			os.Exit(1)
+		}
+		fmt.Println("REPAIR VERIFIED")
+	}
+}
+
+func main() {
+	if len(os.Args)!=2 { log.Fatal("usage: labctl inventory|gateway|probe|check") }
+	switch os.Args[1] {
+	case "inventory": inventory()
+	case "gateway": gateway()
+	case "probe": probe(false)
+	case "check": probe(true)
+	default: log.Fatal("unknown operation")
+	}
+}

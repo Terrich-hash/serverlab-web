@@ -1,0 +1,16 @@
+{
+  "name": "serverlab-pages",
+  "version": "1.0.0",
+  "description": "A real browser-local Linux incident lab",
+  "scripts": {
+    "test": "node scripts/smoke.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@xterm/xterm": "5.5.0",
+    "v86": "0.5.494"
+  },
+  "private": true
+}

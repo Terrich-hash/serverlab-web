@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Free hands-on Linux troubleshooting. Boot a real Linux guest directly in your browser and fix a 502 incident.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>ServerLab | Live Linux incident practice</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./assets/xterm.css">
+<script defer src="./assets/xterm.js"></script>
+<script defer src="./assets/libv86.js"></script>
+<script type="module" src="./main.mjs"></script>
+</head>
+<body>
+<header class="mast"><div><span class="brand">SERVERLAB</span><span class="edition"> / BROWSER LINUX</span></div><span id="state" class="pill" role="status">Ready to boot</span></header>
+<main>
+  <section class="hero">
+    <p class="kicker">INCIDENT 001 <span>●</span> LINUX + NETWORKING</p>
+    <h1>The Midnight 502</h1>
+    <p>You’re on call. Inventory works, but requests through the gateway are failing. Boot Linux, read the evidence, and restore the route.</p>
+    <p>This is a real Linux shell running inside your browser, not a simulated terminal. It has no external network access. No install or sign-in required.</p>
+  </section>
+  <div class="workbench">
+    <section class="brief">
+      <p class="kicker">MISSION</p>
+      <h2>Restore service</h2>
+      <ol>
+        <li>Reproduce the broken response through the gateway.</li>
+        <li>Compare the gateway’s upstream with the listening ports.</li>
+        <li>Update the config and reload the running proxy.</li>
+        <li>Verify the Inventory response through the gateway.</li>
+      </ol>
+      <details><summary>Hint 1: Check the symptoms</summary><p>Run <code>./labctl probe</code>, then <code>tail gateway.log</code>.</p></details>
+      <details><summary>Hint 2: Follow the request</summary><p>Use <code>netstat -lnt</code> and <code>cat upstream.conf</code>. Edit the file using <code>vi</code> or redirect text into it. Signal the gateway to reload with <code>kill -HUP $(cat gateway.pid)</code>.</p></details>
+      <div class="controls"><button id="boot">Boot Linux lab</button><button id="reset" class="secondary" disabled>Reset</button><button id="grade" class="secondary" disabled>Verify repair</button></div>
+      <p class="caption" id="message" role="status">The first boot downloads a Linux image and can take a minute. A desktop browser works best.</p>
+    </section>
+    <section class="console" aria-label="Live Linux terminal">
+      <header><span class="lights" aria-hidden="true">● ● ●</span><span>serverlab / real guest shell</span></header>
+      <div id="terminal"></div>
+      <p class="caption">Reset starts a clean guest. Nothing in the guest is saved between sessions. This station uses a small real reverse proxy; Nginx remains in the separate Docker lab.</p>
+    </section>
+  </div>
+  <div class="path">
+    <div><span class="kicker">AVAILABLE</span><strong>Linux</strong><span>Logs, ports, config and recovery</span></div>
+    <div><span class="kicker">PLANNED</span><strong>Git</strong><span>Conflicts and safe recovery</span></div>
+    <div><span class="kicker">PLANNED</span><strong>Terraform</strong><span>Mock provider exercises</span></div>
+    <div><span class="kicker">PLANNED</span><strong>Kubernetes</strong><span>Dedicated disposable clusters</span></div>
+  </div>
+<p class="caption"><a href="./notices.html">Third-party notices</a></p>
+</main>
+</body>
+</html>
