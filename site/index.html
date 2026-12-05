@@ -6,11 +6,11 @@
 <meta name="description" content="Free DevOps incident practice. Boot a real Linux guest in your browser, troubleshoot a broken service, and track your repairs.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>ServerLab | DevOps practice dashboard</title>
-<link rel="stylesheet" href="./style.css?v=feedback-1">
+<link rel="stylesheet" href="./style.css?v=badge-names-1">
 <link rel="stylesheet" href="./assets/xterm.css">
 <script defer src="./assets/xterm.js"></script>
 <script defer src="./assets/libv86.js"></script>
-<script type="module" src="./main.mjs?v=feedback-1"></script>
+<script type="module" src="./main.mjs?v=badge-names-1"></script>
 </head>
 <body>
 <a class="skip" href="#dashboard">Skip to dashboard</a>
@@ -92,14 +92,15 @@
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 15c0-1.1 1.35-2 3-2s3 .9 3 2m3-5h3m-3 4h3"/></svg>
         </div>
         <div class="badge-name-field">
-          <label for="badge-name">Display name <span class="field-optional">Optional</span></label>
-          <input id="badge-name" type="text" maxlength="42" placeholder="e.g. Jamie" autocomplete="off" aria-describedby="badge-name-help">
-          <p class="muted" id="badge-name-help">Add a name to your downloaded PNG. It stays on this device.</p>
+          <label for="badge-name">Display name <span class="field-required" aria-hidden="true">Required</span></label>
+          <input id="badge-name" type="text" maxlength="42" placeholder="e.g. Jamie" autocomplete="off" required aria-describedby="badge-name-help badge-name-error">
+          <p class="muted" id="badge-name-help">Enter the name you want on the PNG before downloading. It isn’t sent anywhere.</p>
+          <p id="badge-name-error" class="badge-field-error" role="alert" hidden></p>
         </div>
       </div>
       <div class="badge-name-sample">
         <span class="kicker">NAME PREVIEW</span>
-        <strong id="badge-name-preview" dir="auto">No name added</strong>
+        <strong id="badge-name-preview" dir="auto">Your name here</strong>
         <span>On your PNG badge</span>
       </div>
     </div>

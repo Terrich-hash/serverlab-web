@@ -1,7 +1,7 @@
 import {emulatorOptions,wireBoot} from "./guest.mjs";
 import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs";
 import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs";
-import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs";
+import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=badge-names-1";
 import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs";
 
 const by = id => document.getElementById(id);
@@ -129,8 +129,17 @@ function drawRewards(){
       const download=el("button","compact","Download PNG");
       download.type="button";download.setAttribute("aria-label","Download PNG badge: "+item.title);
       download.addEventListener("click",async()=>{
+        const name=badgeName(badgeNameInput.value);
+        if(!name){
+          badgeNameInput.setAttribute("aria-invalid","true");
+          badgeNameError.hidden=false;
+          badgeNameError.textContent="Enter a display name to download your badge.";
+          by("badge-message").textContent="";
+          badgeNameInput.focus();
+          return;
+        }
         try {
-          await downloadBadge(badge,by("badge-name").value);
+          await downloadBadge(badge,name);
           by("badge-message").textContent="Badge downloaded. Add it as an image to your LinkedIn post.";
         } catch {by("badge-message").textContent="The badge image didn’t download. Try again in a desktop browser.";}
       });
@@ -306,10 +315,27 @@ by("status-filter").addEventListener("change",drawCatalog);
 by("clear-filters").addEventListener("click",()=>{
   by("search-incidents").value=""; by("track-filter").value="all"; by("status-filter").value="all"; drawCatalog();
 });
-const badgeNameInput=by("badge-name");
+const badgeNameInput=by("badge-name"), badgeNameError=by("badge-name-error");
 const updateBadgeNamePreview=()=>{
-  by("badge-name-preview").textContent=badgeName(badgeNameInput.value)||"No name added";
+  const name=badgeName(badgeNameInput.value), preview=by("badge-name-preview");
+  preview.textContent=name||"Your name here";
+  preview.parentElement.classList.toggle("has-name",Boolean(name));
+  if(name){
+    badgeNameInput.removeAttribute("aria-invalid");
+    badgeNameError.hidden=true;
+    badgeNameError.textContent="";
+  }
 };
+const navLinks=document.querySelectorAll(".mast nav a");
+function updateNav(){
+  const selected=location.hash||"#dashboard";
+  for(const link of navLinks){
+    if(link.hash===selected)link.setAttribute("aria-current","location");
+    else link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("hashchange",updateNav);
+updateNav();
 badgeNameInput.addEventListener("input",updateBadgeNamePreview);
 window.addEventListener("pageshow",updateBadgeNamePreview);
 updateBadgeNamePreview();

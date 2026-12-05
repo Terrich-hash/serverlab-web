@@ -13,7 +13,8 @@ export function captionFor(badge){
 }
 
 export function badgeName(value){
-  return String(value||"").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,42);
+  const cleaned=String(value||"").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,42);
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(cleaned)?cleaned:"";
 }
 
 function fit(ctx,text,x,y,maxWidth,size,weight=600){
@@ -51,8 +52,10 @@ export function drawBadge(canvas,badge,displayName=""){
 }
 
 export async function downloadBadge(badge,name,doc=document){
+  const displayName=badgeName(name);
+  if(!displayName)throw new Error("A display name is required to download a badge.");
   const canvas=doc.createElement("canvas");
-  drawBadge(canvas,badge,name);
+  drawBadge(canvas,badge,displayName);
   const file=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
   if(!file)throw new Error("Could not create the badge image.");
   const url=URL.createObjectURL(file);

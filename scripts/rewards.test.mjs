@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {badgeName,captionFor,drawBadge,unlockedBadges} from "../site/rewards.mjs";
+import {badgeName,captionFor,downloadBadge,drawBadge,unlockedBadges} from "../site/rewards.mjs";
 import {fetchLeaderboard,parseEntry,rankEntries,submissionUrl} from "../site/leaderboard.mjs";
 const now="2026-12-05T15:20:00.000Z";
 const prog={records:{"wrong-upstream":{completedAt:now},"inventory-down":{startedAt:now},"disk-full":{completedAt:now}}};
@@ -29,6 +29,14 @@ test("only repaired incidents yield a badge with a downloadable design and capti
   assert.deepEqual([canvas.width,canvas.height],[1200,630]);
   assert.ok(strings.includes("Jamie"));
   assert.ok(strings.includes("The Midnight 502"));
+});
+
+test("a badge download requires a visible display name",async()=>{
+  const [badge]=unlockedBadges(prog);
+  for(const name of ["","   ","\u200b\u2060","\u202e"]){
+    await assert.rejects(downloadBadge(badge,name,{}),/display name is required/i);
+  }
+  assert.equal(badgeName("  जेमी  "),"जेमी");
 });
 
 test("submission is opt-in and contains only repaired IDs",()=>{

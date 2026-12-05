@@ -46,7 +46,11 @@ progress::-webkit-progress-bar{background:#2d3a2e}progress::-webkit-progress-val
 .badge-name-icon{display:grid;place-items:center;width:2.7rem;height:2.7rem;border:1px solid #49674b;border-radius:12px;background:#283e2c;color:var(--mint)}
 .badge-name-field{min-width:0;max-width:27rem}
 .badge-name-field label{display:flex;align-items:center;gap:.6rem;font-weight:750}
-.field-optional{border:1px solid #456048;border-radius:99px;padding:.13rem .4rem;color:#bfd1c4;font-size:.7rem;font-weight:600}
+.field-required{border:1px solid #53774c;border-radius:99px;padding:.13rem .44rem;background:#29402c;color:#d3f8c8;font-size:.7rem;font-weight:700}
+.badge-name-field .badge-field-error{color:#ffb7a3;font-weight:650}
+.badge-name-field input[aria-invalid="true"]{border-color:#ff9b84}
+.reward-tools:focus-within{border-color:#6a9a69}
+.badge-name-sample:not(.has-name) strong{color:var(--muted);font-weight:550}
 .badge-name-field input{display:block;width:100%;margin-top:.5rem;padding:.65rem .78rem;background:#0e1711;border-color:#4a654e;border-radius:9px}
 .badge-name-field input::placeholder{color:#a1b4a6}
 .badge-name-field input:focus{border-color:var(--mint)}
@@ -80,3 +84,12 @@ progress::-webkit-progress-bar{background:#2d3a2e}progress::-webkit-progress-val
 #caption-fallback textarea{display:block;width:100%;padding:.6rem;margin:.3rem 0;background:#102016;color:var(--ink);border:1px solid var(--line);border-radius:8px}
 @media(max-width:750px){.badge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:510px){.badge-grid{grid-template-columns:1fr}.mast nav{flex-wrap:wrap}}
+
+/* Keep the selected jump link recognizable without crowding small screens. */
+.mast nav{gap:.22rem;padding:.2rem;border:1px solid var(--line);border-radius:13px;background:#17221b}
+.mast nav a{display:inline-flex;justify-content:center;align-items:center;min-height:2rem;padding:.32rem .67rem;border:1px solid transparent;border-radius:9px;line-height:1.2;white-space:nowrap}
+.mast nav a:hover{background:#26382a}
+.mast nav a:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+.mast nav a[aria-current="location"]{color:var(--mint);background:#2a402d;border-color:#456749}
+@media(max-width:760px){.mast{flex-wrap:wrap}.mast-pill{display:none}.mast nav{flex:1}}
+@media(max-width:560px){.mast nav{flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.mast nav a{padding:.24rem .32rem;font-size:.78rem}section[id]{scroll-margin-top:8rem}}
