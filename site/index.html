@@ -3,29 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Free DevOps incident practice. Boot a real Linux guest in your browser, troubleshoot a broken service, and track your repairs.">
+<meta name="description" content="See what you’ve repaired and pick up your next ServerLab incident.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
-<title>ServerLab | DevOps practice dashboard</title>
-<link rel="stylesheet" href="./style.css?v=accounts-email-2">
-<link rel="stylesheet" href="./assets/xterm.css">
-<script defer src="./assets/xterm.js"></script>
-<script defer src="./assets/libv86.js"></script>
-<script type="module" src="./main.mjs?v=accounts-email-2"></script>
+<title>Your DevOps lab. | ServerLab</title>
+<link rel="stylesheet" href="./style.css?v=multipage-1">
+<script type="module" src="./main.mjs?v=multipage-1"></script>
 </head>
-<body>
-<a class="skip" href="#dashboard">Skip to dashboard</a>
+<body data-page="dashboard">
+<a class="skip" href="#main">Skip to main content</a>
 <header class="mast">
-  <a class="brand" href="#dashboard" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
+  <a class="brand" href="./" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
   <nav aria-label="Main navigation">
-    <a href="#dashboard">Dashboard</a><a href="#incidents">Incidents</a><a href="#roadmap">Roadmap</a><a href="#badges">Badges</a><a href="#leaderboard">Leaderboard</a><a href="#feedback">Feedback</a><a href="#account">Account</a>
+    <a href="./" aria-current="page">Dashboard</a>
+    <a href="./incidents.html">Incidents</a>
+    <a href="./roadmap.html">Roadmap</a>
+    <a href="./badges.html">Badges</a>
+    <a href="./leaderboard.html">Leaderboard</a>
+    <a href="./feedback.html">Feedback</a>
+    <a href="./account.html">Account</a>
   </nav>
   <span class="pill mast-pill">Real browser Linux</span>
 </header>
-<main>
+<main id="main" tabindex="-1">
   <section id="dashboard" class="hero" aria-labelledby="dashboard-title">
     <p class="kicker"><span class="dot"></span> DEVOPS TRAINING FLOOR</p>
     <h1 id="dashboard-title">Your DevOps lab.</h1>
-    <p>Take an on-call incident, boot a real Linux machine in your browser, and fix what’s broken. No install or account required.</p>
+    <p>Pick up where you left off, or start a fresh incident in a real Linux machine that runs in your browser.</p>
     <div class="dashboard-grid">
       <article class="panel progress-card">
         <p class="kicker">YOUR PROGRESS</p>
@@ -33,12 +36,13 @@
         <progress id="progress-bar" aria-labelledby="progress-title" max="3" value="0">0 of 3</progress>
         <p class="muted" id="progress-detail">No incidents started yet. Progress is saved in this browser.</p>
         <button id="clear-progress" class="secondary compact" type="button" disabled>Clear progress</button>
+        <p id="sync-status" class="muted" role="status"></p>
       </article>
       <article class="panel next-card">
         <p class="kicker">NEXT INCIDENT</p>
         <h2 id="next-title">The Midnight 502</h2>
         <p id="next-description" class="muted"></p>
-        <button id="next-incident" type="button">Open incident <span aria-hidden="true">↗</span></button>
+        <a class="button-link" id="next-incident" href="./lab.html?incident=wrong-upstream">Open incident ↗</a>
       </article>
     </div>
     <div aria-label="Lab statistics" class="metrics">
@@ -48,141 +52,12 @@
       <div><strong id="tracks-metric">5</strong><span>Tracks</span></div>
     </div>
   </section>
-
-  <section id="account" class="section" aria-labelledby="account-title">
-    <div class="panel account-card">
-      <p class="kicker">YOUR SERVERLAB ACCOUNT</p>
-      <h2 id="account-title">Pick up where you left off</h2>
-      <p id="account-detail" class="muted">Sign in to sync lab progress and badge eligibility across devices. Guest practice is still available.</p>
-      <div id="account-providers" class="account-actions" hidden>
-        <a id="google-login" class="button-link" href="https://accounts.terrich.dev/oauth/google/start" hidden>Continue with Google</a>
-        <a id="github-login" class="button-link" href="https://accounts.terrich.dev/oauth/github/start" hidden>Continue with GitHub</a>
-      </div>
-      <div id="email-account" class="email-account" hidden>
-        <form id="email-signin" class="email-form">
-          <h3>Sign in with email or username</h3>
-          <label for="email-identifier">Email or username</label>
-          <input id="email-identifier" type="text" autocomplete="username" maxlength="254" required>
-          <button type="submit">Email me a sign-in link</button>
-        </form>
-        <details>
-          <summary>Create an email account</summary>
-          <form id="email-signup" class="email-form">
-            <label for="signup-email">Email address</label>
-            <input id="signup-email" type="email" autocomplete="email" maxlength="254" required>
-            <label for="signup-username">Username</label>
-            <input id="signup-username" type="text" autocomplete="username" minlength="3" maxlength="24" aria-describedby="signup-username-help" required>
-            <p id="signup-username-help" class="muted">3–24 letters or numbers. Hyphens and underscores are allowed.</p>
-            <button type="submit">Email me a verification link</button>
-          </form>
-        </details>
-        <p id="email-status" class="muted" role="status"></p>
-      </div>
-      <div id="email-verify" class="email-account" hidden>
-        <p>Finish signing in only if you requested this link in this browser.</p>
-        <button id="consume-email" type="button">Finish signing in</button>
-        <p id="email-verify-status" class="muted" role="status"></p>
-      </div>
-      <div id="account-controls" class="account-actions" hidden>
-        <button id="import-progress" class="secondary" type="button" hidden>Import this browser’s guest progress</button>
-        <button id="retry-sync" class="secondary" type="button" hidden>Retry sync</button>
-        <button id="sign-out" class="secondary" type="button">Sign out</button>
-        <button id="delete-account" class="secondary" type="button">Delete my account</button>
-      </div>
-      <p id="account-status" role="status" class="muted">Checking sign-in availability…</p>
-      <p class="account-privacy"><a href="./privacy.html">Account privacy</a></p>
-    </div>
+  <section class="dashboard-links" aria-label="Explore ServerLab">
+    <a class="panel quick-link" href="./incidents.html"><span class="kicker">01 / PRACTISE</span><strong>Browse incidents <span aria-hidden="true">↗</span></strong><span class="muted">Find your next debugging challenge.</span></a>
+    <a class="panel quick-link" href="./roadmap.html"><span class="kicker">02 / PLAN</span><strong>Explore the roadmap <span aria-hidden="true">↗</span></strong><span class="muted">See live and planned learning tracks.</span></a>
+    <a class="panel quick-link" href="./badges.html"><span class="kicker">03 / SHARE</span><strong>View your badges <span aria-hidden="true">↗</span></strong><span class="muted">Download proof of your practice repairs.</span></a>
   </section>
-
-  <section id="incidents" class="section" aria-labelledby="incident-title">
-    <div class="section-head"><div><p class="kicker">THE CATALOG</p><h2 id="incident-title">Incident list</h2></div><p id="catalog-count" class="muted" aria-live="polite"></p></div>
-    <div class="filters" aria-label="Filter incidents">
-      <label for="search-incidents">Search <input id="search-incidents" type="search" placeholder="Search titles, skills, or incident IDs"></label>
-      <label for="track-filter">Track <select id="track-filter"><option value="all">All tracks</option></select></label>
-      <label for="status-filter">Availability <select id="status-filter"><option value="all">All incidents</option><option value="live">Play now</option><option value="planned">Planned</option><option value="completed">Completed by you</option></select></label>
-      <button type="button" class="secondary compact" id="clear-filters">Clear filters</button>
-    </div>
-    <div id="incident-grid" class="incident-grid"></div>
-  </section>
-
-  <section id="roadmap" class="section" aria-labelledby="roadmap-title">
-    <div class="section-head"><div><p class="kicker">LEARNING PATH</p><h2 id="roadmap-title">Roadmap</h2></div><p class="muted">See what you can practise now and what’s planned next.</p></div>
-    <div id="roadmap-grid" class="roadmap-grid"></div>
-  </section>
-
-  <section id="workbench" class="section" aria-labelledby="lab-title">
-    <div class="section-head"><div><p class="kicker" id="lab-code">LIN-001</p><h2 id="lab-title" tabindex="-1">The Midnight 502</h2><p id="lab-description" class="muted"></p></div><span id="state" class="pill" role="status">Ready to boot</span></div>
-    <div class="workbench">
-      <section class="brief" aria-label="Incident brief">
-        <p class="kicker">MISSION</p><h3>Restore service</h3>
-        <ol id="lab-steps"></ol>
-        <details id="detail-one"><summary>Hint 1: Collect evidence</summary><p id="hint-one"></p></details>
-        <details id="detail-two"><summary>Hint 2: Make the repair</summary><p id="hint-two"></p></details>
-        <div class="controls"><button id="boot" type="button">Boot Linux lab</button><button id="reset" class="secondary" type="button" disabled>Reset</button><button id="grade" class="secondary" type="button" disabled>Verify repair</button></div>
-        <a class="reward-jump" id="reward-jump" href="#badges" hidden>Badge unlocked · view badges ↗</a>
-        <p class="caption" id="message" role="status">A desktop browser works best. The first boot downloads the Linux image.</p>
-      </section>
-      <section class="console" aria-label="Live Linux terminal">
-        <header><span class="lights" aria-hidden="true">● ● ●</span><span>serverlab / real guest shell</span></header>
-        <div id="terminal"></div>
-        <p class="caption">The guest has no external network access. Reset discards the guest’s changes, not your verified progress.</p>
-      </section>
-    </div>
-  </section>
-  <section id="badges" class="section" aria-labelledby="badges-title">
-    <div class="section-head"><div><p class="kicker">PRACTICE ACHIEVEMENTS</p><h2 id="badges-title">Your badges</h2></div><p class="muted" id="badge-count" aria-live="polite">Verify a repair to earn your first badge.</p></div>
-    <div class="reward-tools panel">
-      <div class="badge-personalize">
-        <div class="badge-name-icon" aria-hidden="true">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 15c0-1.1 1.35-2 3-2s3 .9 3 2m3-5h3m-3 4h3"/></svg>
-        </div>
-        <div class="badge-name-field">
-          <label for="badge-name">Display name <span class="field-required" aria-hidden="true">Required</span></label>
-          <input id="badge-name" type="text" maxlength="42" placeholder="e.g. Jamie" autocomplete="off" required aria-describedby="badge-name-help badge-name-error">
-          <p class="muted" id="badge-name-help">Enter the name you want on the PNG before downloading. It isn’t sent anywhere.</p>
-          <p id="badge-name-error" class="badge-field-error" role="alert" hidden></p>
-        </div>
-      </div>
-      <div class="badge-name-sample">
-        <span class="kicker">NAME PREVIEW</span>
-        <strong id="badge-name-preview" dir="auto">Your name here</strong>
-        <span>On your PNG badge</span>
-      </div>
-    </div>
-    <p class="muted badge-sharing-note">Download the PNG and copy the caption to share your badge on LinkedIn.</p>
-    <div id="badge-grid" class="badge-grid"></div>
-    <p id="badge-message" class="muted" role="status"></p>
-    <div id="caption-fallback" hidden><label for="caption-text">Copy this LinkedIn caption</label><textarea id="caption-text" rows="4" readonly></textarea></div>
-  </section>
-  <section id="leaderboard" class="section" aria-labelledby="leaderboard-title">
-    <div class="section-head"><div><p class="kicker">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboard</h2></div><button id="refresh-board" class="secondary compact" type="button">Refresh leaderboard</button></div>
-    <div class="panel board-wrap">
-      <p>Rankings show the highest approved score for each GitHub account. Scores are community submissions, not professional certifications.</p>
-      <div class="board-actions">
-        <a id="submit-score" class="button-link" target="_blank" rel="noopener noreferrer" hidden>Submit my score on GitHub ↗</a>
-        <span id="submit-info" class="muted">Verify at least one repair to submit a score.</span>
-      </div>
-      <p class="muted">Optional: submitting opens a public GitHub issue for you to review and post. Only your public handle and score enter the rankings after moderation. No device logs or badge name are sent.</p>
-      <p id="board-status" class="muted" role="status">Scroll here or refresh to load community scores.</p>
-      <div class="table-wrap" id="board-table-wrap" hidden>
-        <table aria-label="Approved community scores">
-          <thead><tr><th scope="col">Rank</th><th scope="col">GitHub handle</th><th scope="col">Repaired</th><th scope="col">Entry</th></tr></thead>
-          <tbody id="board-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-  <section id="feedback" class="section" aria-labelledby="feedback-title">
-    <div class="panel feedback-card">
-      <div>
-        <p class="kicker">HELP IMPROVE SERVERLAB</p>
-        <h2 id="feedback-title">How was your lab?</h2>
-        <p class="muted">Rate your experience, tell us what worked, or suggest the next incident. No name or email required.</p>
-      </div>
-      <a class="button-link feedback-link" href="https://docs.google.com/forms/d/e/1FAIpQLSf9KrZ4yniAC2imxdI8tGp7i170ppis2y7XlneRlG4u9EFezA/viewform?usp=header" target="_blank" rel="noopener noreferrer">Give feedback <span aria-hidden="true">↗</span><span class="hidden"> (opens Google Forms in a new tab)</span></a>
-    </div>
-  </section>
-  <footer class="footer"><span>SERVERLAB · Real Linux and local progress</span><a href="./notices.html">Third-party notices</a></footer>
+  <footer class="footer"><span>SERVERLAB · Browser-based DevOps labs</span><div><a href="./privacy.html">Privacy</a><a href="./notices.html">Third-party notices</a></div></footer>
 </main>
 </body>
 </html>

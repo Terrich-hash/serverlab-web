@@ -1,5 +1,7 @@
 # ServerLab Web
 
+The [dashboard](https://lab.terrich.dev/) focuses on progress and your next incident. Incidents, the Linux workbench, roadmap, badges, leaderboard, feedback, and accounts are separate pages. Only the workbench loads the Linux runtime. Existing section bookmarks and sign-in links still open the right page.
+
 A DevOps practice dashboard that boots a real, disposable Linux guest in your browser using v86 and WebAssembly. No Docker install, account, or separate backend is required for visitors. The live terminal runs real programs and exercises real Linux processes, TCP sockets, log files, reload signals and filesystems.
 
 ## Dashboard and incident catalog

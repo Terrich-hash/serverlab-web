@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sign in to save and sync your ServerLab progress.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>Account | ServerLab</title>
+<link rel="stylesheet" href="./style.css?v=multipage-1">
+<script type="module" src="./main.mjs?v=multipage-1"></script>
+</head>
+<body data-page="account">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="mast">
+  <a class="brand" href="./" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
+  <nav aria-label="Main navigation">
+    <a href="./">Dashboard</a>
+    <a href="./incidents.html">Incidents</a>
+    <a href="./roadmap.html">Roadmap</a>
+    <a href="./badges.html">Badges</a>
+    <a href="./leaderboard.html">Leaderboard</a>
+    <a href="./feedback.html">Feedback</a>
+    <a href="./account.html" aria-current="page">Account</a>
+  </nav>
+  <span class="pill mast-pill">Real browser Linux</span>
+</header>
+<main id="main" tabindex="-1">
+  <section id="account" class="page-section" aria-labelledby="account-title">
+    <div class="panel account-card">
+      <p class="kicker">YOUR SERVERLAB ACCOUNT</p>
+      <h1 id="account-title">Pick up where you left off</h1>
+      <p id="account-detail" class="muted">Sign in to sync lab progress and badge eligibility across devices. Guest practice is still available.</p>
+      <div id="account-providers" class="account-actions" hidden>
+        <a id="google-login" class="button-link" href="https://accounts.terrich.dev/oauth/google/start" hidden>Continue with Google</a>
+        <a id="github-login" class="button-link" href="https://accounts.terrich.dev/oauth/github/start" hidden>Continue with GitHub</a>
+      </div>
+      <div id="email-account" class="email-account" hidden>
+        <form id="email-signin" class="email-form">
+          <h3>Sign in with email or username</h3>
+          <label for="email-identifier">Email or username</label>
+          <input id="email-identifier" type="text" autocomplete="username" maxlength="254" required>
+          <button type="submit">Email me a sign-in link</button>
+        </form>
+        <details>
+          <summary>Create an email account</summary>
+          <form id="email-signup" class="email-form">
+            <label for="signup-email">Email address</label>
+            <input id="signup-email" type="email" autocomplete="email" maxlength="254" required>
+            <label for="signup-username">Username</label>
+            <input id="signup-username" type="text" autocomplete="username" minlength="3" maxlength="24" aria-describedby="signup-username-help" required>
+            <p id="signup-username-help" class="muted">3–24 letters or numbers. Hyphens and underscores are allowed.</p>
+            <button type="submit">Email me a verification link</button>
+          </form>
+        </details>
+        <p id="email-status" class="muted" role="status"></p>
+      </div>
+      <div id="email-verify" class="email-account" hidden>
+        <p>Finish signing in only if you requested this link in this browser.</p>
+        <button id="consume-email" type="button">Finish signing in</button>
+        <p id="email-verify-status" class="muted" role="status"></p>
+      </div>
+      <div id="account-controls" class="account-actions" hidden>
+        <button id="import-progress" class="secondary" type="button" hidden>Import this browser’s guest progress</button>
+        <button id="retry-sync" class="secondary" type="button" hidden>Retry sync</button>
+        <button id="sign-out" class="secondary" type="button">Sign out</button>
+        <button id="delete-account" class="secondary" type="button">Delete my account</button>
+      </div>
+      <p id="account-status" role="status" class="muted">Checking sign-in availability…</p>
+      <p class="account-privacy"><a href="./privacy.html">Account privacy</a></p>
+    </div>
+  </section>
+  <footer class="footer"><span>SERVERLAB · Browser-based DevOps labs</span><div><a href="./privacy.html">Privacy</a><a href="./notices.html">Third-party notices</a></div></footer>
+</main>
+</body>
+</html>

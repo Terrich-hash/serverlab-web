@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="View moderated ServerLab rankings.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>Leaderboard | ServerLab</title>
+<link rel="stylesheet" href="./style.css?v=multipage-1">
+<script type="module" src="./main.mjs?v=multipage-1"></script>
+</head>
+<body data-page="leaderboard">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="mast">
+  <a class="brand" href="./" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
+  <nav aria-label="Main navigation">
+    <a href="./">Dashboard</a>
+    <a href="./incidents.html">Incidents</a>
+    <a href="./roadmap.html">Roadmap</a>
+    <a href="./badges.html">Badges</a>
+    <a href="./leaderboard.html" aria-current="page">Leaderboard</a>
+    <a href="./feedback.html">Feedback</a>
+    <a href="./account.html">Account</a>
+  </nav>
+  <span class="pill mast-pill">Real browser Linux</span>
+</header>
+<main id="main" tabindex="-1">
+  <section id="leaderboard" class="page-section" aria-labelledby="leaderboard-title">
+    <div class="section-head"><div><p class="kicker">COMMUNITY RANKINGS</p><h1 id="leaderboard-title">Leaderboard</h1></div><button id="refresh-board" class="secondary compact" type="button">Refresh leaderboard</button></div>
+    <div class="panel board-wrap">
+      <p>Rankings show the highest approved score for each GitHub account. Scores are community submissions, not professional certifications.</p>
+      <div class="board-actions">
+        <a id="submit-score" class="button-link" target="_blank" rel="noopener noreferrer" hidden>Submit my score on GitHub ↗</a>
+        <span id="submit-info" class="muted">Verify at least one repair to submit a score.</span>
+      </div>
+      <p class="muted">Optional: submitting opens a public GitHub issue for you to review and post. Only your public handle and score enter the rankings after moderation. No device logs or badge name are sent.</p>
+      <p id="board-status" class="muted" role="status">Scroll here or refresh to load community scores.</p>
+      <div class="table-wrap" id="board-table-wrap" hidden>
+        <table aria-label="Approved community scores">
+          <thead><tr><th scope="col">Rank</th><th scope="col">GitHub handle</th><th scope="col">Repaired</th><th scope="col">Entry</th></tr></thead>
+          <tbody id="board-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <footer class="footer"><span>SERVERLAB · Browser-based DevOps labs</span><div><a href="./privacy.html">Privacy</a><a href="./notices.html">Third-party notices</a></div></footer>
+</main>
+</body>
+</html>

@@ -3,9 +3,16 @@ import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./
 import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs";
 import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=badge-names-1";
 import {accountRequest} from "./accounts.mjs";
+import {launchUrl,legacyDestination} from "./routes.mjs";
+
+const redirectTo=legacyDestination(window.location.href);
+if(redirectTo)window.location.replace(redirectTo);
 import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs";
 
 const by = id => document.getElementById(id);
+const page = document.body.dataset.page;
+const on=(id,event,fn)=>by(id)?.addEventListener(event,fn);
+const params=new URLSearchParams(window.location.search);
 const el = (tag,className,text) => {
   const node=document.createElement(tag);
   if(className) node.className=className;
@@ -20,12 +27,13 @@ try { storage=window.localStorage; } catch {}
 let progress=readProgress(storage);
 let persistent=Boolean(storage);
 let account=null, accountSync=false, accountBusy=false, queue=new Map(), syncTimer;
+let accountLoading=page!=="feedback", syncTask=null;
 const attempts=value=>Object.entries(value.records).map(([id,row])=>({id,complete:Boolean(row.completedAt)}));
 const guestProgress=()=>readProgress(storage);
 let pendingEmailToken=null;
 function readEmailLink(){
   const match=window.location.hash.match(/^#email=([A-Za-z0-9_-]{43})$/);
-  if(!match)return;
+  if(!match||page!=="account")return;
   pendingEmailToken=match[1];
   history.replaceState(null,"",window.location.pathname+"#account");
   by("email-verify-status").textContent="";
@@ -36,11 +44,12 @@ window.addEventListener("hashchange",readEmailLink);
 readEmailLink();
 let emailEnabled=false;
 const providerNames={google:"Google",github:"GitHub",email:"email"};
-let current=available[0], nextSuggested=available[0];
+const selectedLab=findIncident(params.get("incident"));
+let current=selectedLab?.live?selectedLab:available[0], nextSuggested=available[0];
 let vm, unwire, ready=false, active=false, timeout, generation=0;
 let verifyUntil=0, serialLine="";
 const Terminal=globalThis.Terminal;
-const xterm=Terminal ? new Terminal({
+const xterm=Terminal&&by("terminal") ? new Terminal({
   cols:Math.max(26,Math.min(88,Math.floor((by("terminal").clientWidth-22)/8))),
   rows:15,fontSize:13,scrollback:500,cursorBlink:true,
   theme:{background:"#0d1210",foreground:"#e3f1e0"},
@@ -52,8 +61,13 @@ if(xterm){
   xterm.onData(value=>{if(ready) vm?.serial0_send(value);});
   window.addEventListener("resize",()=>xterm.resize(Math.max(26,Math.min(88,Math.floor((by("terminal").clientWidth-22)/8))),15));
 }
-for(const track of tracks){
-  const option=el("option","",track.name); option.value=track.id; by("track-filter").append(option);
+if(page==="incidents"){
+  const select=by("track-filter");
+  for(const track of tracks){
+    const option=el("option","",track.name); option.value=track.id; select.append(option);
+  }
+  const track=params.get("track");
+  if(tracks.some(item=>item.id===track))select.value=track;
 }
 
 function drawDashboard() {
@@ -71,10 +85,11 @@ function drawDashboard() {
   by("live-metric").textContent=available.length;
   by("planned-metric").textContent=catalog.length-available.length;
   by("tracks-metric").textContent=tracks.length;
-  by("clear-progress").disabled=!summary.started||accountSync||accountBusy;
+  by("clear-progress").disabled=!summary.started||accountSync||accountBusy||accountLoading;
   by("next-title").textContent=nextSuggested.title;
   by("next-description").textContent=nextSuggested.description;
   by("next-incident").textContent=summary.complete===summary.total ? "Replay a lab ↗" : "Open incident ↗";
+  by("next-incident").href=launchUrl(nextSuggested.id);
 }
 
 function drawCatalog() {
@@ -101,9 +116,9 @@ function drawCatalog() {
     card.append(el("h3","",item.title),el("p","muted",item.description),
       el("p","skills",item.skills), el("p","metadata",`${trackName[item.track]} · ${item.level} · ~${item.minutes} min`));
     if(item.live){
-      const button=el("button","secondary compact",record?.completedAt?"Replay incident":"Open incident");
-      button.type="button";button.setAttribute("aria-label",button.textContent+": "+item.title);
-      button.addEventListener("click",()=>selectLab(item.id));card.append(button);
+      const link=el("a","button-link quiet-link",record?.completedAt?"Replay incident":"Open incident");
+      link.setAttribute("aria-label",link.textContent+": "+item.title);
+      link.href=launchUrl(item.id);card.append(link);
     }else card.append(el("span","roadmap-note","Not playable yet"));
     grid.append(card);
   }
@@ -121,16 +136,19 @@ function drawRoadmap(){
       el("span",live.length?"badge live":"badge planned",live.length?"Available":"Planned"));
     card.append(head,el("h3","",track.name),el("p","muted",track.summary),
       el("p","roadmap-note",live.length?`${verified} of ${live.length} live labs repaired`:`${items.length} incidents on the roadmap`));
-    const button=el("button","secondary compact","View incidents");
-    button.type="button";button.setAttribute("aria-label","View "+track.name+" incidents");
-    button.addEventListener("click",()=>{
-      by("track-filter").value=track.id; by("search-incidents").value=""; by("status-filter").value="all";
-      drawCatalog(); by("incidents").scrollIntoView({block:"start"});
-    });
-    card.append(button);grid.append(card);
+    const link=el("a","button-link quiet-link","View incidents");
+    link.setAttribute("aria-label","View "+track.name+" incidents");
+    link.href="./incidents.html?"+new URLSearchParams({track:track.id});
+    card.append(link);grid.append(card);
   }
 }
-function drawProgress(){drawDashboard();drawCatalog();drawRoadmap();drawRewards();}
+function drawProgress(){
+  if(page==="dashboard")drawDashboard();
+  else if(page==="incidents")drawCatalog();
+  else if(page==="roadmap")drawRoadmap();
+  else if(page==="badges")drawRewards();
+  else if(page==="leaderboard")drawSubmission();
+}
 function drawRewards(){
   const badges=unlockedBadges(progress);
   const grid=by("badge-grid");
@@ -181,6 +199,8 @@ function drawRewards(){
     }
     grid.append(card);
   }
+}
+function drawSubmission(){
   const url=submissionUrl(progress), submit=by("submit-score");
   submit.hidden=!url;
   if(url){
@@ -220,29 +240,43 @@ async function loadBoard(){
   }finally{boardLoading=false;by("refresh-board").disabled=false;}
 }
 function updateAccountControls(){
+  const retry=by("retry-sync");
+  if(retry){
+    retry.hidden=!account||!queue.size||accountSync;
+    retry.disabled=accountBusy||accountSync;
+  }
+  if(page!=="account"){drawProgress();return;}
   by("account-controls").hidden=!account;
   by("email-account").hidden=Boolean(account)||!emailEnabled;
   if(account)by("email-verify").hidden=true;
   by("account-providers").hidden=Boolean(account)||(
     by("google-login").hidden&&by("github-login").hidden);
   by("import-progress").hidden=!account||!attempts(guestProgress()).length;
-  by("retry-sync").hidden=!account||!queue.size||accountSync;
-  for(const id of ["import-progress","retry-sync","sign-out","delete-account"])
+  for(const id of ["import-progress","sign-out","delete-account"])
     by(id).disabled=accountBusy||accountSync;
   if(account)by("account-detail").textContent="Signed in as "+account.name+" with "+(providerNames[account.provider]??"your account provider")+".";
   else by("account-detail").textContent="Sign in to sync lab progress and badge eligibility across devices. Guest practice is still available.";
   drawProgress();
 }
-const accountNote=value=>{by("account-status").textContent=value;};
+const accountNote=value=>{
+  const note=by("account-status")||by("sync-status");
+  if(note)note.textContent=value;
+};
 function discardSignedInSession(){
   clearTimeout(syncTimer); queue.clear(); account=null; progress=guestProgress();persistent=Boolean(storage);
-  by("reward-jump").hidden=true; updateAccountControls();
+  if(by("reward-jump"))by("reward-jump").hidden=true;
+  updateAccountControls();
 }
 function queueEvent(id,complete){
   queue.set(id,{id,complete:Boolean(complete||queue.get(id)?.complete)});
 }
-async function flushProgress(){
-  if(!account||accountSync||accountBusy||!queue.size)return;
+function flushProgress(){
+  if(syncTask)return syncTask;
+  if(!account||accountBusy||!queue.size)return Promise.resolve();
+  syncTask=saveQueuedProgress().finally(()=>{syncTask=null;});
+  return syncTask;
+}
+async function saveQueuedProgress(){
   accountSync=true; const expected=account.id, sent=[...queue.values()];
   updateAccountControls(); accountNote("Syncing account progress…");
   let success=false;
@@ -276,16 +310,22 @@ async function setupAccount(){
     const data=await accountRequest("/v1/session");
     emailEnabled=data.providers.includes("email");
     const social=data.providers.filter(id=>id!=="email");
-    for(const id of ["google","github"])by(id+"-login").hidden=!social.includes(id);
+    if(page==="account")for(const id of ["google","github"])by(id+"-login").hidden=!social.includes(id);
     if(data.account){
       account=data.account;
       progress=cleanProgress(data.progress);
-      by("reward-jump").hidden=true;
-      accountNote("Account progress loaded. Import guest progress if you want to keep it.");
-    }else accountNote({retry:"Sign-in could not be completed. Try again.",cancelled:"Sign-in canceled.",unavailable:"That sign-in provider is not available yet."}[notice]||
+      if(page==="account")accountNote("Account progress loaded. Import guest progress if you want to keep it.");
+    }else{
+      if(account){account=null;progress=guestProgress();}
+      if(page==="account")accountNote({retry:"Sign-in could not be completed. Try again.",cancelled:"Sign-in canceled.",unavailable:"That sign-in provider is not available yet."}[notice]||
       (social.length===2||emailEnabled?"No account needed to try a lab.":social.includes("github")?"GitHub sign-in is available. Google sign-in isn’t set up yet.":social.includes("google")?"Google sign-in is available. GitHub sign-in isn’t set up yet.":"Account sign-in isn’t configured yet."));
+    }
   }catch{accountNote("Sign-in is temporarily unavailable. Guest labs still work.");}
-  updateAccountControls();
+  finally{
+    accountLoading=false;
+    if(page==="workbench")renderButtons();
+    updateAccountControls();
+  }
 }
 async function accountAction(path,method,okMessage,done){
   if(!account||accountBusy||accountSync)return;
@@ -310,9 +350,9 @@ async function requestEmailLink(event,mode){
     message.textContent=error.status===400?"Check the email or username and try again.":error.status===409?"You’re already signed in.":"Email sign-in is unavailable right now.";
   }finally{submit.disabled=false;}
 }
-by("email-signin").addEventListener("submit",event=>requestEmailLink(event,"signin"));
-by("email-signup").addEventListener("submit",event=>requestEmailLink(event,"signup"));
-by("consume-email").addEventListener("click",async()=>{
+on("email-signin","submit",event=>requestEmailLink(event,"signin"));
+on("email-signup","submit",event=>requestEmailLink(event,"signup"));
+on("consume-email","click",async()=>{
   if(!pendingEmailToken||account)return;
   const button=by("consume-email"), message=by("email-verify-status");
   button.disabled=true;message.textContent="Verifying your link…";
@@ -328,28 +368,29 @@ by("consume-email").addEventListener("click",async()=>{
     button.disabled=false;
   }
 });
-by("import-progress").addEventListener("click",()=>{
+on("import-progress","click",()=>{
   if(!account||!window.confirm("Copy this browser’s guest progress into the signed-in account?"))return;
   for(const row of attempts(guestProgress())){queueEvent(row.id,row.complete);progress=recordProgress(progress,row.id,row.complete);}
   flushProgress();
 });
-by("retry-sync").addEventListener("click",flushProgress);
-by("sign-out").addEventListener("click",()=>{
+on("retry-sync","click",flushProgress);
+on("sign-out","click",()=>{
   if(queue.size&&!window.confirm("Sign out without saving pending changes?"))return;
   accountAction("/v1/logout","POST","Signed out. Guest progress is separate.",discardSignedInSession);
 });
-by("delete-account").addEventListener("click",()=>{
+on("delete-account","click",()=>{
   if(!window.confirm("Permanently delete your ServerLab account and synced progress? Your Google or GitHub account will not be affected."))return;
   accountAction("/v1/account","DELETE","ServerLab account deleted.",discardSignedInSession);
 });
 window.addEventListener("online",()=>{if(queue.size)flushProgress();});
 
 function renderButtons() {
-  by("boot").disabled=active;
+  by("boot").disabled=active||accountLoading;
   by("reset").disabled=!active;
   by("grade").disabled=!ready;
 }
 function briefing(){
+  document.title=current.title+" | ServerLab";
   by("lab-code").textContent=current.code+" / "+trackName[current.track];
   by("lab-title").textContent=current.title;
   by("lab-description").textContent=current.description;
@@ -367,19 +408,6 @@ async function close(){
   const old=vm; vm=undefined; ready=false; active=false; verifyUntil=0; serialLine="";
   renderButtons();
   if(old) await old.destroy();
-}
-async function selectLab(id){
-  const next=findIncident(id);
-  if(!next?.live) return;
-  if(next.id!==current.id){
-    if(active&&!window.confirm("Switch incidents? Changes to this temporary Linux guest will be discarded.")) return;
-    await close();
-    current=next; briefing();
-    xterm?.reset();
-    xterm?.writeln("Boot this incident’s fresh Linux guest to begin.");
-  }
-  by("lab-title").focus();
-  by("workbench").scrollIntoView({block:"start"});
 }
 function serial(character){
   xterm.write(character);
@@ -432,33 +460,32 @@ async function boot(){
     await close(); status("Boot failed"); note("The guest files could not be loaded. Refresh and try again.");
   }
 }
-by("boot").addEventListener("click",boot);
-by("reset").addEventListener("click",async()=>{
+on("boot","click",boot);
+on("reset","click",async()=>{
   if(!window.confirm("Reset the Linux guest? Your saved progress will be kept."))return;
   await close(); await boot();
 });
-by("grade").addEventListener("click",()=>{
+on("grade","click",()=>{
   if(!ready)return;
   verifyUntil=Date.now()+12000;
   note("Checking the actual HTTP response from the Linux guest…");
   vm?.serial0_send("./labctl check\n"); xterm?.focus();
 });
-by("next-incident").addEventListener("click",()=>selectLab(nextSuggested.id));
-by("clear-progress").addEventListener("click",()=>{
+on("clear-progress","click",()=>{
   if(account){
     if(!window.confirm("Clear synced account progress and badges on all devices?"))return;
     accountAction("/v1/progress","DELETE","Account progress cleared.",()=>{
-      clearTimeout(syncTimer);queue.clear();progress=cleanProgress(null);by("reward-jump").hidden=true;
+      clearTimeout(syncTimer);queue.clear();progress=cleanProgress(null);
     });
   }else{
     if(!window.confirm("Clear completed and attempted incidents saved on this device?"))return;
-    progress=cleanProgress(null);persistent=saveProgress(storage,progress);by("reward-jump").hidden=true;drawProgress();
+    progress=cleanProgress(null);persistent=saveProgress(storage,progress);drawProgress();
   }
 });
-by("search-incidents").addEventListener("input",drawCatalog);
-by("track-filter").addEventListener("change",drawCatalog);
-by("status-filter").addEventListener("change",drawCatalog);
-by("clear-filters").addEventListener("click",()=>{
+on("search-incidents","input",drawCatalog);
+on("track-filter","change",drawCatalog);
+on("status-filter","change",drawCatalog);
+on("clear-filters","click",()=>{
   by("search-incidents").value=""; by("track-filter").value="all"; by("status-filter").value="all"; drawCatalog();
 });
 const badgeNameInput=by("badge-name"), badgeNameError=by("badge-name-error");
@@ -472,24 +499,50 @@ const updateBadgeNamePreview=()=>{
     badgeNameError.textContent="";
   }
 };
-const navLinks=document.querySelectorAll(".mast nav a");
-function updateNav(){
-  const selected=location.hash||"#dashboard";
-  for(const link of navLinks){
-    if(link.hash===selected)link.setAttribute("aria-current","location");
-    else link.removeAttribute("aria-current");
-  }
+if(badgeNameInput){
+  on("badge-name","input",updateBadgeNamePreview);
+  window.addEventListener("pageshow",updateBadgeNamePreview);
+  updateBadgeNamePreview();
 }
-window.addEventListener("hashchange",updateNav);
-updateNav();
-badgeNameInput.addEventListener("input",updateBadgeNamePreview);
-window.addEventListener("pageshow",updateBadgeNamePreview);
-updateBadgeNamePreview();
-by("refresh-board").addEventListener("click",loadBoard);
-if("IntersectionObserver" in window){
-  const observer=new IntersectionObserver((entries)=>{
-    if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();loadBoard();}
+if(page==="leaderboard"){
+  on("refresh-board","click",loadBoard);
+  loadBoard();
+}
+if(page==="workbench"){
+  briefing();renderButtons();
+  window.addEventListener("pagehide",()=>{
+    if(!active)return;
+    void close().catch(()=>{});
+    briefing();xterm?.reset();xterm?.writeln("Boot this incident’s fresh Linux guest to begin.");
   });
-  observer.observe(by("leaderboard"));
-}else loadBoard();
-briefing(); drawProgress(); renderButtons(); setupAccount();
+}
+if(accountLoading&&!redirectTo)setupAccount();
+drawProgress();
+
+// A real page navigation can happen immediately after verifying a repair.
+// Save account progress before leaving; guest progress is already in this browser.
+let leaving=false;
+document.addEventListener("click",async event=>{
+  const anchor=event.target instanceof Element?event.target.closest("a[href]"):null;
+  if(!anchor||!account||!queue.size||anchor.target||anchor.origin!==location.origin||
+      anchor.pathname===location.pathname||event.button!==0||event.metaKey||event.ctrlKey||
+      event.shiftKey||event.altKey||event.defaultPrevented)return;
+  event.preventDefault();
+  if(leaving)return;
+  leaving=true;
+  try{
+    await flushProgress();
+    if(!queue.size)location.assign(anchor.href);
+    else accountNote("Progress hasn’t synced. Retry before leaving this page.");
+  }finally{leaving=false;}
+});
+window.addEventListener("pageshow",event=>{
+  if(!event.persisted||page==="feedback"||queue.size)return;
+  if(!account)progress=guestProgress();
+  drawProgress();setupAccount();
+});
+window.addEventListener("beforeunload",event=>{
+  if(!account||!queue.size)return;
+  event.preventDefault();
+  event.returnValue="";
+});

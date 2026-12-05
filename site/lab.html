@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Boot an isolated Linux guest and solve the selected incident.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>Linux Workbench | ServerLab</title>
+<link rel="stylesheet" href="./style.css?v=multipage-1">
+<link rel="stylesheet" href="./assets/xterm.css">
+<script defer src="./assets/xterm.js"></script>
+<script defer src="./assets/libv86.js"></script>
+<script type="module" src="./main.mjs?v=multipage-1"></script>
+</head>
+<body data-page="workbench">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="mast">
+  <a class="brand" href="./" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
+  <nav aria-label="Main navigation">
+    <a href="./">Dashboard</a>
+    <a href="./incidents.html" aria-current="location">Incidents</a>
+    <a href="./roadmap.html">Roadmap</a>
+    <a href="./badges.html">Badges</a>
+    <a href="./leaderboard.html">Leaderboard</a>
+    <a href="./feedback.html">Feedback</a>
+    <a href="./account.html">Account</a>
+  </nav>
+  <span class="pill mast-pill">Real browser Linux</span>
+</header>
+<main id="main" tabindex="-1">
+  <section id="workbench" class="page-section" aria-labelledby="lab-title">
+    <p class="lab-back"><a href="./incidents.html">← All incidents</a></p>
+    <div class="section-head"><div><p class="kicker" id="lab-code">LIN-001</p><h1 id="lab-title" tabindex="-1">The Midnight 502</h1><p id="lab-description" class="muted"></p></div><span id="state" class="pill" role="status">Ready to boot</span></div>
+    <div class="workbench">
+      <section class="brief" aria-label="Incident brief">
+        <p class="kicker">MISSION</p><h3>Restore service</h3>
+        <ol id="lab-steps"></ol>
+        <details id="detail-one"><summary>Hint 1: Collect evidence</summary><p id="hint-one"></p></details>
+        <details id="detail-two"><summary>Hint 2: Make the repair</summary><p id="hint-two"></p></details>
+        <div class="controls"><button id="boot" type="button">Boot Linux lab</button><button id="reset" class="secondary" type="button" disabled>Reset</button><button id="grade" class="secondary" type="button" disabled>Verify repair</button></div>
+        <a class="reward-jump" id="reward-jump" href="./badges.html" hidden>Badge unlocked · view badges ↗</a>
+        <p id="sync-status" class="caption" role="status"></p>
+        <button id="retry-sync" class="secondary compact" type="button" hidden>Retry sync</button>
+        <p class="caption" id="message" role="status">A desktop browser works best. The first boot downloads the Linux image.</p>
+      </section>
+      <section class="console" aria-label="Live Linux terminal">
+        <header><span class="lights" aria-hidden="true">● ● ●</span><span>serverlab / real guest shell</span></header>
+        <div id="terminal"></div>
+        <p class="caption">The guest has no external network access. Resetting or leaving this page discards the guest’s changes, not your saved progress.</p>
+      </section>
+    </div>
+  </section>
+  <footer class="footer"><span>SERVERLAB · Browser-based DevOps labs</span><div><a href="./privacy.html">Privacy</a><a href="./notices.html">Third-party notices</a></div></footer>
+</main>
+</body>
+</html>

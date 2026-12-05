@@ -108,3 +108,32 @@ progress::-webkit-progress-bar{background:#2d3a2e}progress::-webkit-progress-val
 .email-form input{width:100%;min-height:2.65rem;padding:.6rem .75rem}
 .email-form button{justify-self:start;margin-top:.25rem}
 .email-form .muted{margin:0;font-size:.82rem}
+
+/* Standalone views share the same header, but load only their own content. */
+main:focus{outline:none}
+.page-section{padding:2.45rem 0 1.4rem;min-height:19rem}
+.page-section h1{font-size:clamp(2.35rem,5.5vw,4.55rem);letter-spacing:-.06em;margin:0 0 .35rem;line-height:1.08}
+.page-section .section-head{align-items:end;margin-bottom:1.35rem}
+.page-section .section-head .muted{margin:.44rem 0 0}
+#workbench .section-head{align-items:center}
+#workbench h1{font-size:clamp(2.1rem,4vw,3.45rem)}
+#account,#feedback{min-height:0}
+#account .account-card,#feedback .feedback-card{padding:clamp(1.2rem,4vw,2.1rem)}
+#account .account-card{max-width:59rem}
+.lab-back{font-size:.88rem;margin:0 0 1.1rem}
+#sync-status:empty{display:none}
+.dashboard-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:1.15rem 0 1.45rem}
+.quick-link{display:flex;flex-direction:column;align-items:flex-start;text-decoration:none;color:var(--ink);transition:border-color .18s,background-color .18s}
+.quick-link strong{font-size:1.05rem}.quick-link strong span{color:var(--mint);font-size:.85em}
+.quick-link:hover,.quick-link:focus-visible{border-color:#78a77a;background:#203327}
+.quiet-link{background:#23372a;color:var(--ink);border:1px solid #40624a;font-size:.88rem;margin-top:auto}
+.quiet-link:hover,.quiet-link:focus-visible{background:#324936;color:var(--mint)}
+.mast nav a[aria-current="page"]{color:var(--mint);background:#2a402d;border-color:#456749}
+.footer div{display:flex;flex-wrap:wrap;gap:.5rem 1rem}
+@media(max-width:680px){
+  .page-section{padding-top:1.55rem}
+  .page-section .section-head{align-items:flex-start}
+  .dashboard-links{grid-template-columns:1fr}
+  #workbench .section-head{align-items:flex-start}
+}
+@media(max-width:560px){.mast nav a:last-child:nth-child(3n+1){grid-column:1/-1}}

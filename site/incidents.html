@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Browse and filter browser-based DevOps incident labs.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>Incident list | ServerLab</title>
+<link rel="stylesheet" href="./style.css?v=multipage-1">
+<script type="module" src="./main.mjs?v=multipage-1"></script>
+</head>
+<body data-page="incidents">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="mast">
+  <a class="brand" href="./" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
+  <nav aria-label="Main navigation">
+    <a href="./">Dashboard</a>
+    <a href="./incidents.html" aria-current="page">Incidents</a>
+    <a href="./roadmap.html">Roadmap</a>
+    <a href="./badges.html">Badges</a>
+    <a href="./leaderboard.html">Leaderboard</a>
+    <a href="./feedback.html">Feedback</a>
+    <a href="./account.html">Account</a>
+  </nav>
+  <span class="pill mast-pill">Real browser Linux</span>
+</header>
+<main id="main" tabindex="-1">
+  <section id="incidents" class="page-section" aria-labelledby="incident-title">
+    <div class="section-head"><div><p class="kicker">THE CATALOG</p><h1 id="incident-title">Incident list</h1></div><p id="catalog-count" class="muted" aria-live="polite"></p></div>
+    <div class="filters" aria-label="Filter incidents">
+      <label for="search-incidents">Search <input id="search-incidents" type="search" placeholder="Search titles, skills, or incident IDs"></label>
+      <label for="track-filter">Track <select id="track-filter"><option value="all">All tracks</option></select></label>
+      <label for="status-filter">Availability <select id="status-filter"><option value="all">All incidents</option><option value="live">Play now</option><option value="planned">Planned</option><option value="completed">Completed by you</option></select></label>
+      <button type="button" class="secondary compact" id="clear-filters">Clear filters</button>
+    </div>
+    <div id="incident-grid" class="incident-grid"></div>
+  </section>
+  <footer class="footer"><span>SERVERLAB · Browser-based DevOps labs</span><div><a href="./privacy.html">Privacy</a><a href="./notices.html">Third-party notices</a></div></footer>
+</main>
+</body>
+</html>
