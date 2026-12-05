@@ -148,4 +148,4 @@ main:focus{outline:none}
 .celebration-award .muted{margin:.12rem 0 0;font-size:.88rem}
 .celebration-actions{display:flex;flex-wrap:wrap;gap:.55rem}
 #repair-sync-status:empty{display:none}
-.reward-card:target{outline:2px solid var(--mint);outline-offset:3px;scroll-margin-top:8rem}
+.reward-card:target,.reward-card.linked-badge{outline:2px solid var(--mint);outline-offset:3px;scroll-margin-top:8rem}

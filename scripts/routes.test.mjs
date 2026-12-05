@@ -36,7 +36,7 @@ test("each page serves real, distinct HTML and only the workbench loads Linux",(
 
 test("verified incidents point directly to their own badge and distinguish replay",()=>{
   assert.equal(badgeElementId("wrong-upstream"),"badge-wrong-upstream");
-  assert.equal(badgeUrl("inventory-down"),"./badges.html#badge-inventory-down");
+  assert.equal(badgeUrl("inventory-down"),"./badges.html?incident=inventory-down#badge-inventory-down");
   assert.equal(completedRepairCopy("The Midnight 502",true).badge,"Badge unlocked");
   assert.equal(completedRepairCopy("The Midnight 502",false).badge,"Badge already earned");
   assert.match(page("lab.html"),/<dialog id="repair-completion"[^>]+aria-labelledby="repair-celebration-title"/);

@@ -26,7 +26,7 @@ export function badgeElementId(incidentId){
 }
 
 export function badgeUrl(incidentId){
-  return "./badges.html#"+encodeURIComponent(badgeElementId(incidentId));
+  return "./badges.html?"+new URLSearchParams({incident:incidentId})+"#"+encodeURIComponent(badgeElementId(incidentId));
 }
 
 export function completedRepairCopy(title,earned){

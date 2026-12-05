@@ -3,7 +3,7 @@ import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./
 import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs";
 import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=badge-names-1";
 import {accountRequest} from "./accounts.mjs";
-import {launchUrl,legacyDestination,badgeElementId,badgeUrl,completedRepairCopy} from "./routes.mjs?v=celebration-1";
+import {launchUrl,legacyDestination,badgeElementId,badgeUrl,completedRepairCopy} from "./routes.mjs?v=celebration-2";
 
 const redirectTo=legacyDestination(window.location.href);
 if(redirectTo)window.location.replace(redirectTo);
@@ -151,9 +151,11 @@ function drawProgress(){
 }
 let lastFocusedBadge="";
 function focusLinkedBadge(){
-  if(page!=="badges"||accountLoading)return;
+  if(page!=="badges")return;
   const requested=available.map(item=>badgeElementId(item.id)).find(id=>location.hash==="#"+id);
+  for(const card of by("badge-grid").children)card.classList.toggle("linked-badge",card.id===requested);
   if(!requested){lastFocusedBadge="";return;}
+  if(accountLoading)return;
   if(lastFocusedBadge===requested)return;
   const card=by(requested);
   if(!card)return;
