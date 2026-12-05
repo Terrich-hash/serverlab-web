@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Free DevOps incident practice. Boot a real Linux guest in your browser, troubleshoot a broken service, and track your repairs.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>ServerLab | DevOps practice dashboard</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./assets/xterm.css">
@@ -17,7 +17,7 @@
 <header class="mast">
   <a class="brand" href="#dashboard" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
   <nav aria-label="Main navigation">
-    <a href="#dashboard">Dashboard</a><a href="#incidents">Incidents</a><a href="#roadmap">Roadmap</a>
+    <a href="#dashboard">Dashboard</a><a href="#incidents">Incidents</a><a href="#roadmap">Roadmap</a><a href="#badges">Badges</a><a href="#leaderboard">Leaderboard</a>
   </nav>
   <span class="pill mast-pill">Real browser Linux</span>
 </header>
@@ -74,6 +74,7 @@
         <details id="detail-one"><summary>Hint 1: Collect evidence</summary><p id="hint-one"></p></details>
         <details id="detail-two"><summary>Hint 2: Make the repair</summary><p id="hint-two"></p></details>
         <div class="controls"><button id="boot" type="button">Boot Linux lab</button><button id="reset" class="secondary" type="button" disabled>Reset</button><button id="grade" class="secondary" type="button" disabled>Verify repair</button></div>
+        <a class="reward-jump" id="reward-jump" href="#badges" hidden>Badge unlocked · view badges ↗</a>
         <p class="caption" id="message" role="status">A desktop browser works best. The first boot downloads the Linux image.</p>
       </section>
       <section class="console" aria-label="Live Linux terminal">
@@ -81,6 +82,34 @@
         <div id="terminal"></div>
         <p class="caption">The guest has no external network access. Reset discards the guest’s changes, not your verified progress.</p>
       </section>
+    </div>
+  </section>
+  <section id="badges" class="section" aria-labelledby="badges-title">
+    <div class="section-head"><div><p class="kicker">PRACTICE ACHIEVEMENTS</p><h2 id="badges-title">Your badges</h2></div><p class="muted" id="badge-count" aria-live="polite">Verify a repair to earn your first badge.</p></div>
+    <div class="reward-tools panel">
+      <label for="badge-name">Name on badge (optional)<input id="badge-name" type="text" maxlength="42" placeholder="Your display name" autocomplete="off"></label>
+      <p class="muted">Downloads stay on your device. Post the PNG and caption yourself on LinkedIn. The name you enter isn’t submitted anywhere.</p>
+    </div>
+    <div id="badge-grid" class="badge-grid"></div>
+    <p id="badge-message" class="muted" role="status"></p>
+    <div id="caption-fallback" hidden><label for="caption-text">Copy this LinkedIn caption</label><textarea id="caption-text" rows="4" readonly></textarea></div>
+  </section>
+  <section id="leaderboard" class="section" aria-labelledby="leaderboard-title">
+    <div class="section-head"><div><p class="kicker">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboard</h2></div><button id="refresh-board" class="secondary compact" type="button">Refresh leaderboard</button></div>
+    <div class="panel board-wrap">
+      <p>Rankings show the highest approved score for each GitHub account. Scores are community submissions, not professional certifications.</p>
+      <div class="board-actions">
+        <a id="submit-score" class="button-link" target="_blank" rel="noopener noreferrer" hidden>Submit my score on GitHub ↗</a>
+        <span id="submit-info" class="muted">Verify at least one repair to submit a score.</span>
+      </div>
+      <p class="muted">Optional: submitting opens a public GitHub issue for you to review and post. Only your public handle and score enter the rankings after moderation. No device logs or badge name are sent.</p>
+      <p id="board-status" class="muted" role="status">Scroll here or refresh to load community scores.</p>
+      <div class="table-wrap" id="board-table-wrap" hidden>
+        <table aria-label="Approved community scores">
+          <thead><tr><th scope="col">Rank</th><th scope="col">GitHub handle</th><th scope="col">Repaired</th><th scope="col">Entry</th></tr></thead>
+          <tbody id="board-body"></tbody>
+        </table>
+      </div>
     </div>
   </section>
   <footer class="footer"><span>SERVERLAB · Real Linux and local progress</span><a href="./notices.html">Third-party notices</a></footer>

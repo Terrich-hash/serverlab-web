@@ -1,6 +1,8 @@
 import {emulatorOptions,wireBoot} from "./guest.mjs";
 import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs";
 import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs";
+import {unlockedBadges,captionFor,downloadBadge} from "./rewards.mjs";
+import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs";
 
 const by = id => document.getElementById(id);
 const el = (tag,className,text) => {
@@ -109,7 +111,86 @@ function drawRoadmap(){
     card.append(button);grid.append(card);
   }
 }
-function drawProgress(){drawDashboard();drawCatalog();drawRoadmap();}
+function drawProgress(){drawDashboard();drawCatalog();drawRoadmap();drawRewards();}
+function drawRewards(){
+  const badges=unlockedBadges(progress);
+  const grid=by("badge-grid");
+  grid.replaceChildren();
+  by("badge-count").textContent=badges.length
+    ? `${badges.length} of ${available.length} badges unlocked`
+    : "Verify a repair to earn your first badge.";
+  for(const item of available){
+    const badge=badges.find(x=>x.id===item.id);
+    const card=el("article","panel reward-card"+(badge?" unlocked":" locked"));
+    const icon=el("div","award-icon",badge?"✓":"○");icon.setAttribute("aria-hidden","true");
+    card.append(icon,el("p","mono",item.code),el("h3","",item.title),el("p","muted",badge?"Incident repaired":"Locked until the repair check passes"));
+    if(badge){
+      const actions=el("div","reward-actions");
+      const download=el("button","compact","Download PNG");
+      download.type="button";download.setAttribute("aria-label","Download PNG badge: "+item.title);
+      download.addEventListener("click",async()=>{
+        try {
+          await downloadBadge(badge,by("badge-name").value);
+          by("badge-message").textContent="Badge downloaded. Add it as an image to your LinkedIn post.";
+        } catch {by("badge-message").textContent="The badge image didn’t download. Try again in a desktop browser.";}
+      });
+      const copy=el("button","secondary compact","Copy LinkedIn caption");
+      copy.type="button";copy.setAttribute("aria-label","Copy LinkedIn caption: "+item.title);
+      copy.addEventListener("click",async()=>{
+        const value=captionFor(badge);
+        try{
+          await navigator.clipboard.writeText(value);
+          by("caption-fallback").hidden=true;
+          by("badge-message").textContent="LinkedIn caption copied.";
+        }catch{
+          by("caption-fallback").hidden=false;
+          by("caption-text").value=value;
+          by("caption-text").focus();by("caption-text").select();
+          by("badge-message").textContent="Select and copy the caption below.";
+        }
+      });
+      actions.append(download,copy); card.append(actions);
+    }
+    grid.append(card);
+  }
+  const url=submissionUrl(progress), submit=by("submit-score");
+  submit.hidden=!url;
+  if(url){
+    submit.href=url;
+    by("submit-info").textContent="You’ll preview the public submission on GitHub before posting.";
+  }else{
+    submit.removeAttribute("href");
+    by("submit-info").textContent="Verify at least one repair to submit a score.";
+  }
+}
+let boardLoading=false;
+async function loadBoard(){
+  if(boardLoading)return;
+  boardLoading=true;
+  by("refresh-board").disabled=true;
+  const msg=by("board-status");
+  msg.textContent="Loading approved community scores…";
+  try{
+    const {rows,truncated}=await fetchLeaderboard();
+    const body=by("board-body");
+    body.replaceChildren();
+    for(const row of rows){
+      const tr=el("tr");
+      const profile=el("a","",row.login);profile.href=row.profileUrl;profile.target="_blank";profile.rel="noopener noreferrer";
+      const source=el("a","","View");source.href=row.issueUrl;source.target="_blank";source.rel="noopener noreferrer";
+      const who=el("td");who.append(profile);const link=el("td");link.append(source);
+      tr.append(el("td","",String(row.rank)),who,el("td","",String(row.completed)),link);
+      body.append(tr);
+    }
+    by("board-table-wrap").hidden=!rows.length;
+    msg.textContent=rows.length?`${rows.length} ranked learner${rows.length===1?"":"s"}${truncated?" · up to 100 recent submissions per score shown":""}.`
+      :"No approved scores yet. Solve an incident and submit your score to be one of the first.";
+  }catch{
+    msg.textContent=by("board-body").children.length
+      ?"Couldn’t refresh. Showing the last results from this visit."
+      :"The public leaderboard is temporarily unavailable. Your local progress and badges are unaffected.";
+  }finally{boardLoading=false;by("refresh-board").disabled=false;}
+}
 function writeProgress(complete=false){
   progress=recordProgress(progress,current.id,complete);
   persistent=saveProgress(storage,progress);
@@ -128,6 +209,7 @@ function briefing(){
   by("hint-one").textContent=current.hints[0]; by("hint-two").textContent=current.hints[1];
   by("detail-one").open=false; by("detail-two").open=false;
   status("Ready to boot");
+  by("reward-jump").hidden=true;
   note("A desktop browser works best. The first boot downloads the Linux image.");
 }
 async function close(){
@@ -157,9 +239,12 @@ function serial(character){
   if(character!=="\n"){serialLine=(serialLine+character).slice(-140);return;}
   if(Date.now()<=verifyUntil&&serialLine.trim()==="REPAIR VERIFIED"){
     verifyUntil=0;
+    const newlyEarned=!progress.records[current.id]?.completedAt;
     writeProgress(true);
     status("Repair verified");
-    note("HTTP 200 received. This repair is recorded in your dashboard.");
+    by("reward-jump").hidden=false;
+    by("reward-jump").textContent=newlyEarned?"Badge unlocked · view badges ↗":"View your badge ↗";
+    note(newlyEarned?"HTTP 200 received. Your badge is ready to download.":"HTTP 200 received. Your badge is already saved.");
   }else if(Date.now()<=verifyUntil&&serialLine.trim()==="NOT RECOVERED"){
     verifyUntil=0;
     note("Not recovered yet. Use the terminal output to keep investigating.");
@@ -213,7 +298,7 @@ by("grade").addEventListener("click",()=>{
 by("next-incident").addEventListener("click",()=>selectLab(nextSuggested.id));
 by("clear-progress").addEventListener("click",()=>{
   if(!window.confirm("Clear completed and attempted incidents saved on this device?"))return;
-  progress=cleanProgress(null); persistent=saveProgress(storage,progress); drawProgress();
+  progress=cleanProgress(null); persistent=saveProgress(storage,progress); by("reward-jump").hidden=true; drawProgress();
 });
 by("search-incidents").addEventListener("input",drawCatalog);
 by("track-filter").addEventListener("change",drawCatalog);
@@ -221,4 +306,11 @@ by("status-filter").addEventListener("change",drawCatalog);
 by("clear-filters").addEventListener("click",()=>{
   by("search-incidents").value=""; by("track-filter").value="all"; by("status-filter").value="all"; drawCatalog();
 });
+by("refresh-board").addEventListener("click",loadBoard);
+if("IntersectionObserver" in window){
+  const observer=new IntersectionObserver((entries)=>{
+    if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();loadBoard();}
+  });
+  observer.observe(by("leaderboard"));
+}else loadBoard();
 briefing(); drawProgress(); renderButtons();

@@ -24,3 +24,15 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
 Use Node 24 and Go 1.27 with `curl` and `sha256sum`. Build downloads are verified against pinned hashes. The GitHub Actions workflow checks the catalog and progress logic, then boots and repairs all three Linux incidents before publishing the site to Pages. The domain is managed in Pages and Cloudflare DNS. See [third-party notices and sources](site/notices.html).
+
+## Badges and the community leaderboard
+
+After the verified repair check, **Badges** unlocks a shareable PNG and a copyable LinkedIn caption. An optional name is rendered locally on the image only. ServerLab does not post to LinkedIn or upload badge images. These are practice achievements, not certified credentials.
+
+**Leaderboard** is optional. After the first repair, **Submit my score on GitHub** opens a prefilled public issue for the learner to review and submit. The browser sends only the completed incident IDs in that draft, not the badge name, timestamps, or terminal logs. Rankings display the public GitHub handle and highest approved score; tied scores share a rank. An empty board is real and contains no sample scores.
+
+### Moderation
+
+1. Open a submitted issue, review the stated incidents, and reject spam or private details.
+2. Apply **exactly one** moderator label: `leaderboard-1`, `leaderboard-2`, or `leaderboard-3`. That label caps the displayed score even if the issue author later changes their text. Remove the label or close the issue to pull it off the board.
+3. If you add more live labs, add corresponding numbered labels. The public frontend reads open labeled issues directly from GitHub and scans up to the 100 most recently updated entries per score. Submissions are self-reported; moderation is not identity or credential verification.
