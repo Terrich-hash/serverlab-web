@@ -15,7 +15,7 @@ AUTH_ORIGIN = "https://accounts.terrich.dev"
 [[d1_databases]]
 binding = "DB"
 database_name = "serverlab-accounts"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "2037e98b-02f5-4e7e-858e-c9f8a6585177"
 migrations_dir = "migrations"
 
 [triggers]

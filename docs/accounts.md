@@ -7,10 +7,9 @@ D1 stores an opaque account ID, a provider-specific subject ID, the provider-sup
 A previously solved lab remains solved across devices, but the check runs in the browser. This progress is learner practice data, not evidence for a public leaderboard or a professional certification.
 
 ## Production setup
-1. In the Cloudflare account for terrich.dev, create a D1 database named **serverlab-accounts**. Replace the all-zero D1 database ID in `accounts/wrangler.toml` (the ID is not a secret). Apply the migration and deploy the Worker:
+1. Use the existing **serverlab-accounts** D1 database in the Cloudflare account for terrich.dev. The binding is configured in `accounts/wrangler.toml`. Apply or register the idempotent migration and deploy the Worker:
 
    ```sh
-   npx wrangler d1 create serverlab-accounts --config accounts/wrangler.toml
    npx wrangler d1 migrations apply DB --remote --config accounts/wrangler.toml
    npx wrangler deploy --config accounts/wrangler.toml
    ```
