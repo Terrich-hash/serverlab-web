@@ -7,6 +7,7 @@ const providers=Object.freeze({
     user:"https://api.github.com/user",scope:""},
 });
 const live=new Set(available.map(incident=>incident.id));
+const emailCookie="__Host-serverlab-email";
 const loginCookie="__Host-serverlab-oauth", sessionCookie="__Host-serverlab-session";
 const seconds=()=>Math.floor(Date.now()/1000);
 const enc=new TextEncoder();
@@ -29,26 +30,35 @@ const redirect=(url,cookies=[])=>{
   for(const c of cookies)h.append("Set-Cookie",c);
   return new Response(null,{status:303,headers:h});
 };
-async function readEvents(req){
+async function readJSON(req){
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get("Content-Type")||"")||!req.body)return null;
   const reader=req.body.getReader();let size=0; const decoder=new TextDecoder(); let raw="";
   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;
     if(size>2048){await reader.cancel();return null;} raw+=decoder.decode(value,{stream:true});}
-  try{
-    const rows=JSON.parse(raw+decoder.decode())?.events;
-    if(!Array.isArray(rows)||!rows.length||rows.length>live.size)return null;
-    const seen=new Set();
-    for(const row of rows){
-      if(!live.has(row?.id)||typeof row?.complete!=="boolean"||seen.has(row.id))return null;
-      seen.add(row.id);
-    }
-    return rows;
-  }catch{return null;}
+  try{return JSON.parse(raw+decoder.decode());}catch{return null;}
+}
+async function readEvents(req){
+  const rows=(await readJSON(req))?.events;
+  if(!Array.isArray(rows)||!rows.length||rows.length>live.size)return null;
+  const seen=new Set();
+  for(const row of rows){
+    if(!live.has(row?.id)||typeof row?.complete!=="boolean"||seen.has(row.id))return null;
+    seen.add(row.id);
+  }
+  return rows;
 }
 async function session(req,env){
   const token=getCookie(req,sessionCookie);
   if(!isToken(token))return null;
   return env.DB.prepare("SELECT a.id,a.provider,a.display_name,s.session_hash FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.session_hash=? AND s.expires_at>?").bind(await hash(token),seconds()).first();
+}
+async function issueSession(env,accountID,previous=null){
+  const issued=random();
+  const stmts=[env.DB.prepare("INSERT INTO sessions(session_hash,account_id,expires_at) VALUES(?,?,?)")
+    .bind(await hash(issued),accountID,seconds()+7*86400)];
+  if(previous)stmts.push(env.DB.prepare("DELETE FROM sessions WHERE session_hash=?").bind(previous.session_hash));
+  await env.DB.batch(stmts);
+  return issued;
 }
 async function snapshot(env,account){
   const {results}=await env.DB.prepare("SELECT incident_id,started_at,completed_at FROM progress WHERE account_id=? ORDER BY touched_at DESC,incident_id ASC").bind(account).all();
@@ -72,14 +82,11 @@ async function exchange(req,env,key,flow,code,upstream){
   if(typeof id!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw Error("unexpected OAuth identity");
   const raw=key==="google"?data.name:(data.name||data.login);
   const name=typeof raw==="string"?raw.replace(/[\p{Cc}\p{Cf}]/gu,"").trim().slice(0,80):"";
-  const now=seconds(), newSession=random(), previous=await session(req,env);
+  const now=seconds(), previous=await session(req,env);
   await env.DB.prepare("INSERT INTO accounts (id,provider,subject,display_name,created_at) VALUES (?,?,?,?,?) ON CONFLICT(provider,subject) DO UPDATE SET display_name=excluded.display_name")
     .bind(crypto.randomUUID(),key,id,name||"ServerLab learner",now).run();
   const row=await env.DB.prepare("SELECT id FROM accounts WHERE provider=? AND subject=?").bind(key,id).first();
-  const stmts=[env.DB.prepare("INSERT INTO sessions(session_hash,account_id,expires_at) VALUES(?,?,?)").bind(await hash(newSession),row.id,now+7*86400)];
-  if(previous)stmts.push(env.DB.prepare("DELETE FROM sessions WHERE session_hash=?").bind(previous.session_hash));
-  await env.DB.batch(stmts);
-  return newSession;
+  return issueSession(env,row.id,previous);
 }
 async function auth(req,env,url,match,upstream){
   const [,key,op]=match, p=providers[key];
@@ -107,7 +114,80 @@ async function auth(req,env,url,match,upstream){
     return redirect(env.SITE_ORIGIN+"/#account",[cookie(loginCookie,"",0),cookie(sessionCookie,issued,7*86400)]);
   }catch{return failed("retry",true);}
 }
-export async function handle(req,env,upstream=fetch){
+const emailReady=env=>Boolean(env.RESEND_API_KEY&&env.EMAIL_FROM&&env.EMAIL_RATE_KEY?.length>=32);
+const normal=value=>typeof value==="string"?value.trim().toLowerCase():"";
+const validUsername=name=>/^[a-z0-9][a-z0-9_-]{2,23}$/.test(name);
+const validEmail=email=>email.length<=254&&/^[a-z0-9.!#$%&'*+/=?^_{}|~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email);
+const bucketKey=(env,value)=>hash(env.EMAIL_RATE_KEY+"\0"+value);
+async function allowEmailBucket(env,label,value,period,max,now){
+  const window=Math.floor(now/period);
+  const key=await bucketKey(env,label+":"+window+":"+value);
+  return Boolean(await env.DB.prepare("INSERT INTO email_buckets(key,count,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 WHERE count<? RETURNING count").bind(key,(window+2)*period,max).first());
+}
+async function sendEmailLink(env,dest,token,upstream){
+  const url=new URL(env.SITE_ORIGIN);
+  url.hash="email="+token;
+  return upstream("https://api.resend.com/emails",{method:"POST",redirect:"error",signal:AbortSignal.timeout(6000),
+    headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify({from:env.EMAIL_FROM,to:[dest],subject:"Your ServerLab sign-in link",
+      text:"Open this one-time link in the same browser you used to request it, then choose Finish signing in. It expires in 15 minutes.\n\n"+url.href+"\n\nIf you didn’t request this, ignore this email."})});
+}
+async function startEmail(req,env,h,upstream,ctx){
+  const payload=await readJSON(req), signUp=payload?.mode==="signup";
+  if(!signUp&&payload?.mode!=="signin")return result({error:"invalid_email_request"},400,h);
+  const key=normal(payload.identifier), username=signUp?normal(payload.username):null;
+  if(signUp?(!validEmail(key)||!validUsername(username)):(!validEmail(key)&&!validUsername(key)))
+    return result({error:"invalid_email_request"},400,h);
+  const now=seconds(), browser=random();
+  const prior=getCookie(req,emailCookie);
+  h.append("Set-Cookie",cookie(emailCookie,isToken(prior)?prior:browser,900));
+  const browserToken=isToken(prior)?prior:browser;
+  // Uniform responses do not reveal whether an email or username exists.
+  const accepted=()=>result({ok:true},202,h);
+  const ip=req.headers.get("CF-Connecting-IP")||"missing-ip";
+  if(!await allowEmailBucket(env,"ip",ip,900,6,now))return accepted();
+  const record=await env.DB.prepare("SELECT account_id,email FROM email_identities WHERE "+(key.includes("@")?"email":"username")+"=?").bind(key).first();
+  if(signUp?Boolean(record):!record)return accepted();
+  const email=signUp?key:record.email;
+  if(!await allowEmailBucket(env,"dest",email,300,1,now))return accepted();
+  if(!await allowEmailBucket(env,"daily-limit","all",86400,80,now))return accepted();
+  const token=random(), tokenHash=await hash(token);
+  await env.DB.prepare("INSERT INTO email_flows(token_hash,browser_hash,email,username,account_id,expires_at) VALUES (?,?,?,?,?,?)")
+    .bind(tokenHash,await hash(browserToken),email,username,signUp?null:record.account_id,now+900).run();
+  const deliver=(async()=>{
+    try{const response=await sendEmailLink(env,email,token,upstream);if(response.ok)return;}catch{}
+    await env.DB.prepare("DELETE FROM email_flows WHERE token_hash=?").bind(tokenHash).run();
+  })().catch(()=>{});
+  if(ctx?.waitUntil)ctx.waitUntil(deliver);else await deliver;
+  return accepted();
+}
+async function consumeEmail(req,env,h){
+  const token=(await readJSON(req))?.token,browser=getCookie(req,emailCookie);
+  if(!isToken(token)||!isToken(browser))return result({error:"invalid_or_expired_link"},400,h);
+  const flow=await env.DB.prepare("DELETE FROM email_flows WHERE token_hash=? AND browser_hash=? AND expires_at>? RETURNING email,username,account_id")
+    .bind(await hash(token),await hash(browser),seconds()).first();
+  if(!flow)return result({error:"invalid_or_expired_link"},400,h);
+  h.append("Set-Cookie",cookie(emailCookie,"",0));
+  let accountId=flow.account_id;
+  if(!accountId){
+    accountId=crypto.randomUUID();
+    try{
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO accounts(id,provider,subject,display_name,created_at) VALUES(?,'email',?,?,?)").bind(accountId,accountId,flow.username,seconds()),
+        env.DB.prepare("INSERT INTO email_identities(account_id,email,username) VALUES(?,?,?)").bind(accountId,flow.email,flow.username)
+      ]);
+    }catch(error){
+      const collides=await env.DB.prepare("SELECT 1 FROM email_identities WHERE email=? OR username=?").bind(flow.email,flow.username).first();
+      if(collides)return result({error:"account_or_username_taken"},409,h);
+      throw error;
+    }
+  }
+  const issued=await issueSession(env,accountId);
+  h.append("Set-Cookie",cookie(sessionCookie,issued,7*86400));
+  return result({ok:true},200,h);
+}
+
+export async function handle(req,env,upstream=fetch,ctx){
   const url=new URL(req.url), method=req.method;
   const match=url.pathname.match(/^\/oauth\/(google|github)\/(start|callback)$/);
   if(match){
@@ -122,8 +202,14 @@ export async function handle(req,env,upstream=fetch){
   if(method==="OPTIONS")return new Response(null,{status:204,headers:h});
   try{
     const active=await session(req,env);
+    if(method==="POST"&&(url.pathname==="/v1/email/start"||url.pathname==="/v1/email/consume")){
+      if(!emailReady(env))return result({error:"email_unavailable"},503,h);
+      if(active)return result({error:"already_signed_in"},409,h);
+      return await (url.pathname.endsWith("/start")?startEmail(req,env,h,upstream,ctx):consumeEmail(req,env,h));
+    }
     if(url.pathname==="/v1/session"&&method==="GET"){
       const configured=Object.keys(providers).filter(k=>hasProvider(env,k));
+      if(emailReady(env))configured.push("email");
       if(!active)return result({account:null,providers:configured},200,h);
       return result({account:{id:active.id,provider:active.provider,name:active.display_name},providers:configured,
         progress:await snapshot(env,active.id)},200,h);
@@ -157,8 +243,10 @@ export async function handle(req,env,upstream=fetch){
     return result({error:"not_found"},404,h);
   }catch{return result({error:"service_unavailable"},503,h);}
 }
-export default {fetch:(req,env)=>handle(req,env),async scheduled(_event,env){
+export default {fetch:(req,env,ctx)=>handle(req,env,fetch,ctx),async scheduled(_event,env){
   const now=seconds();
   await env.DB.batch([env.DB.prepare("DELETE FROM sessions WHERE expires_at<=?").bind(now),
     env.DB.prepare("DELETE FROM oauth_flows WHERE expires_at<=?").bind(now)]);
+  await env.DB.batch([env.DB.prepare("DELETE FROM email_flows WHERE expires_at<=?").bind(now),
+    env.DB.prepare("DELETE FROM email_buckets WHERE expires_at<=?").bind(now)]);
 }};

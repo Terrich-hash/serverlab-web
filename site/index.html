@@ -6,11 +6,11 @@
 <meta name="description" content="Free DevOps incident practice. Boot a real Linux guest in your browser, troubleshoot a broken service, and track your repairs.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>ServerLab | DevOps practice dashboard</title>
-<link rel="stylesheet" href="./style.css?v=accounts-1">
+<link rel="stylesheet" href="./style.css?v=accounts-email-1">
 <link rel="stylesheet" href="./assets/xterm.css">
 <script defer src="./assets/xterm.js"></script>
 <script defer src="./assets/libv86.js"></script>
-<script type="module" src="./main.mjs?v=accounts-1"></script>
+<script type="module" src="./main.mjs?v=accounts-email-1"></script>
 </head>
 <body>
 <a class="skip" href="#dashboard">Skip to dashboard</a>
@@ -57,6 +57,31 @@
       <div id="account-providers" class="account-actions" hidden>
         <a id="google-login" class="button-link" href="https://accounts.terrich.dev/oauth/google/start" hidden>Continue with Google</a>
         <a id="github-login" class="button-link" href="https://accounts.terrich.dev/oauth/github/start" hidden>Continue with GitHub</a>
+      </div>
+      <div id="email-account" class="email-account" hidden>
+        <form id="email-signin" class="email-form">
+          <h3>Sign in with email or username</h3>
+          <label for="email-identifier">Email or username</label>
+          <input id="email-identifier" type="text" autocomplete="username" maxlength="254" required>
+          <button type="submit">Email me a sign-in link</button>
+        </form>
+        <details>
+          <summary>Create an email account</summary>
+          <form id="email-signup" class="email-form">
+            <label for="signup-email">Email address</label>
+            <input id="signup-email" type="email" autocomplete="email" maxlength="254" required>
+            <label for="signup-username">Username</label>
+            <input id="signup-username" type="text" autocomplete="username" minlength="3" maxlength="24" aria-describedby="signup-username-help" required>
+            <p id="signup-username-help" class="muted">3–24 letters or numbers. Hyphens and underscores are allowed.</p>
+            <button type="submit">Email me a verification link</button>
+          </form>
+        </details>
+        <p id="email-status" class="muted" role="status"></p>
+      </div>
+      <div id="email-verify" class="email-account" hidden>
+        <p>Finish signing in only if you requested this link in this browser.</p>
+        <button id="consume-email" type="button">Finish signing in</button>
+        <p id="email-verify-status" class="muted" role="status"></p>
       </div>
       <div id="account-controls" class="account-actions" hidden>
         <button id="import-progress" class="secondary" type="button" hidden>Import this browser’s guest progress</button>

@@ -22,6 +22,15 @@ let persistent=Boolean(storage);
 let account=null, accountSync=false, accountBusy=false, queue=new Map(), syncTimer;
 const attempts=value=>Object.entries(value.records).map(([id,row])=>({id,complete:Boolean(row.completedAt)}));
 const guestProgress=()=>readProgress(storage);
+const matchEmailLink=window.location.hash.match(/^#email=([A-Za-z0-9_-]{43})$/);
+let pendingEmailToken=matchEmailLink?.[1]??null;
+if(matchEmailLink){
+  history.replaceState(null,"",window.location.pathname+"#account");
+  by("email-verify").hidden=false;
+  by("account").scrollIntoView();
+}
+let emailEnabled=false;
+const providerNames={google:"Google",github:"GitHub",email:"email"};
 let current=available[0], nextSuggested=available[0];
 let vm, unwire, ready=false, active=false, timeout, generation=0;
 let verifyUntil=0, serialLine="";
@@ -207,13 +216,15 @@ async function loadBoard(){
 }
 function updateAccountControls(){
   by("account-controls").hidden=!account;
+  by("email-account").hidden=Boolean(account)||!emailEnabled;
+  if(account)by("email-verify").hidden=true;
   by("account-providers").hidden=Boolean(account)||(
     by("google-login").hidden&&by("github-login").hidden);
   by("import-progress").hidden=!account||!attempts(guestProgress()).length;
   by("retry-sync").hidden=!account||!queue.size||accountSync;
   for(const id of ["import-progress","retry-sync","sign-out","delete-account"])
     by(id).disabled=accountBusy||accountSync;
-  if(account)by("account-detail").textContent="Signed in as "+account.name+" with "+(account.provider==="google"?"Google.":"GitHub.");
+  if(account)by("account-detail").textContent="Signed in as "+account.name+" with "+(providerNames[account.provider]??"your account provider")+".";
   else by("account-detail").textContent="Sign in to sync lab progress and badge eligibility across devices. Guest practice is still available.";
   drawProgress();
 }
@@ -258,14 +269,16 @@ async function setupAccount(){
   let notice=new URL(window.location.href).searchParams.get("signin");
   try{
     const data=await accountRequest("/v1/session");
-    for(const id of ["google","github"])by(id+"-login").hidden=!data.providers.includes(id);
+    emailEnabled=data.providers.includes("email");
+    const social=data.providers.filter(id=>id!=="email");
+    for(const id of ["google","github"])by(id+"-login").hidden=!social.includes(id);
     if(data.account){
       account=data.account;
       progress=cleanProgress(data.progress);
       by("reward-jump").hidden=true;
       accountNote("Account progress loaded. Import guest progress if you want to keep it.");
     }else accountNote({retry:"Sign-in could not be completed. Try again.",cancelled:"Sign-in canceled.",unavailable:"That sign-in provider is not available yet."}[notice]||
-      (data.providers.length===2?"No account needed to try a lab.":data.providers.includes("github")?"GitHub sign-in is available. Google sign-in isn’t set up yet.":data.providers.includes("google")?"Google sign-in is available. GitHub sign-in isn’t set up yet.":"Account sign-in isn’t configured yet."));
+      (social.length===2||emailEnabled?"No account needed to try a lab.":social.includes("github")?"GitHub sign-in is available. Google sign-in isn’t set up yet.":social.includes("google")?"Google sign-in is available. GitHub sign-in isn’t set up yet.":"Account sign-in isn’t configured yet."));
   }catch{accountNote("Sign-in is temporarily unavailable. Guest labs still work.");}
   updateAccountControls();
 }
@@ -276,6 +289,40 @@ async function accountAction(path,method,okMessage,done){
   catch(error){if(error.status===401||error.status===409)discardSignedInSession();accountNote("This action could not be completed. Refresh and try again.");}
   finally{accountBusy=false;updateAccountControls();}
 }
+async function requestEmailLink(event,mode){
+  event.preventDefault();
+  if(!emailEnabled||account)return;
+  const form=event.currentTarget, submit=form.querySelector('button[type="submit"]');
+  const message=by("email-status");
+  submit.disabled=true;
+  message.textContent="Requesting a sign-in link…";
+  try{
+    const payload=mode==="signup"?{mode,identifier:by("signup-email").value,username:by("signup-username").value}
+      :{mode,identifier:by("email-identifier").value};
+    await accountRequest("/v1/email/start","POST",null,payload);
+    message.textContent="If we can send a link, it will arrive by email. Open it in this same browser. Check Spam if needed.";
+  }catch(error){
+    message.textContent=error.status===400?"Check the email or username and try again.":error.status===409?"You’re already signed in.":"Email sign-in is unavailable right now.";
+  }finally{submit.disabled=false;}
+}
+by("email-signin").addEventListener("submit",event=>requestEmailLink(event,"signin"));
+by("email-signup").addEventListener("submit",event=>requestEmailLink(event,"signup"));
+by("consume-email").addEventListener("click",async()=>{
+  if(!pendingEmailToken||account)return;
+  const button=by("consume-email"), message=by("email-verify-status");
+  button.disabled=true;message.textContent="Verifying your link…";
+  try{
+    await accountRequest("/v1/email/consume","POST",null,{token:pendingEmailToken});
+    pendingEmailToken=null;
+    by("email-verify").hidden=true;
+    await setupAccount();
+  }catch(error){
+    message.textContent=error.status===409?"The email or username is already in use, or you’re signed in. Return to Account to request a new link."
+      :error.status===400?"This link expired, was used, or came from another browser. Request a new link here."
+      :"Email sign-in is temporarily unavailable.";
+    button.disabled=false;
+  }
+});
 by("import-progress").addEventListener("click",()=>{
   if(!account||!window.confirm("Copy this browser’s guest progress into the signed-in account?"))return;
   for(const row of attempts(guestProgress())){queueEvent(row.id,row.complete);progress=recordProgress(progress,row.id,row.complete);}

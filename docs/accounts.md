@@ -29,3 +29,14 @@ A previously solved lab remains solved across devices, but the check runs in the
 
 ## Tests
 `node --test accounts/worker.test.mjs` (Node 24) uses the actual Worker handlers and D1 migration SQL with in-memory SQLite and mock provider exchanges. It tests OAuth browser binding, single use, expiry, session cookies, cross-account isolation, repeated repairs, cross-session persistence, and deletion. These checks don't replace a real-provider smoke test.
+
+## Email and username accounts
+Email sign-up and sign-in are passwordless. Sign-up reserves the email/username only after the learner clicks a short-lived, one-time link and confirms **Finish signing in** in the same browser. Returning learners can request that link using either identifier. No phone number is stored or accepted as a credential, and no paid SMS plan is required.
+
+1. Choose a Resend **Free** sender project and verify only the dedicated subdomain `notify.terrich.dev` in its domain settings. Add the exact DNS records Resend presents for that subdomain; do not replace the apex MX, SPF, or existing email records. Disable click tracking on this domain so sign-in links are not rewritten or disclosed to a tracking redirect.
+2. Apply D1 migration 0002 with the Wrangler command above before deploying the new Worker. It preserves existing OAuth users, sessions, and progress. Check the migration succeeded and take a D1 Time Travel bookmark before any production schema change.
+3. Deploy the new Worker with the existing D1 binding, logging disabled, and the existing 03:15 UTC cleanup schedule. Store these values in Cloudflare, without putting them in Git or chat:
+   - `RESEND_API_KEY`: a Resend send-only API key restricted to the verified sender domain.
+   - `EMAIL_FROM`: `ServerLab <signin@notify.terrich.dev>`.
+   - `EMAIL_RATE_KEY`: a fresh random secret of at least 32 characters, used to hash rate-limit keys.
+4. Confirm the sender has no paid plan or overage. ServerLab allows at most 80 send attempts per UTC day, plus per-address and per-network limits. Test sign-up and sign-in using a designated mailbox before merging the frontend. Verify a link is single-use, sign-in by username restores progress, account deletion removes the verified email from the active database, and guest and OAuth flows still work.

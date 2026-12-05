@@ -101,3 +101,10 @@ progress::-webkit-progress-bar{background:#2d3a2e}progress::-webkit-progress-val
 .privacy-page{max-width:48rem;padding-top:2.5rem}
 .privacy-page h1{font-size:clamp(2rem,7vw,3.4rem);margin:.65rem 0}
 .privacy-page p,.privacy-page li{line-height:1.6;color:var(--muted)}
+
+.email-account{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem;max-width:32rem}
+.email-form{display:grid;gap:.5rem;align-items:start;padding:0;margin:.4rem 0 .8rem;border:0;color:var(--ink);font:inherit}
+.email-form h3{margin:0 0 .25rem}
+.email-form input{width:100%;min-height:2.65rem;padding:.6rem .75rem}
+.email-form button{justify-self:start;margin-top:.25rem}
+.email-form .muted{margin:0;font-size:.82rem}
