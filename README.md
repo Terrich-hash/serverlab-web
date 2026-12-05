@@ -1,12 +1,18 @@
 # ServerLab Web
 
-A real, disposable Linux guest boots inside the visitor's browser via v86/WebAssembly. It runs two real Linux HTTP processes: a small Go reverse proxy and a separate Inventory service. No server-side runtime, paid plan, Docker install, or account is required for visitors.
+A DevOps practice dashboard that boots a real, disposable Linux guest in your browser using v86 and WebAssembly. No Docker install, account, or separate backend is required for visitors. The live terminal runs real programs and exercises real Linux processes, TCP sockets, log files, reload signals and filesystems.
 
-## First incident: The Midnight 502
+## Dashboard and incident catalog
 
-Boot the lab. The shell starts in `/root/serverlab`. Reproduce the 502 with `./labctl probe`, then inspect `gateway.log`, `netstat -lnt`, and `upstream.conf`. Correct the upstream and reload the running proxy. The browser sends the actual `./labctl check` command to verify the result. Reset destroys the guest and starts it clean.
+Use the dashboard for progress, next-incident suggestions, and track summaries. Filter the full catalog by difficulty keywords, title, skills, track, or availability. Progress records verified repairs in this browser only, counts completed live labs rather than roadmap items, and can be cleared from the dashboard. Resetting an incident clears the guest state but preserves your progress.
 
-Unlike the earlier guided Nginx simulation, this station's gateway is an actual Go process inside Linux, with real sockets, logs, HTTP, and reload signals. The separate local Docker version is still the Nginx exercise. No network relay, host files, credentials, or persistent storage are attached to the browser guest. The only synthetic component is the scenario and sample Inventory data.
+| Live lab | Initial symptom | What you practise |
+|---|---|---|
+| The Midnight 502 | Proxy points at the wrong TCP port | Logs, listening ports and config reload |
+| The Missing Inventory Service | Upstream process is stopped | Process checks, ports and service recovery |
+| The Full Spool | A limited Linux filesystem really runs out of space | Filesystem capacity, file usage and log cleanup |
+
+The Git, Terraform, cloud, and Kubernetes catalog entries are **planned**, not simulations or playable labs. The browser guest has no external network relay, host files, credentials, or persistent Linux disk attached.
 
 ## Development and publishing
 
@@ -17,6 +23,4 @@ npm test
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Use Node 24 and Go 1.27 on a machine providing `curl` and `sha256sum`. Build downloads are integrity-checked. Visitors download the guest assets once per cache lifetime; use a recent desktop browser for the best terminal experience.
-
-The GitHub Actions workflow tests the boot and repair before publishing to GitHub Pages. Custom domain setup is managed in Pages and DNS, not by this repository. See [third-party components and source references](site/notices.html).
+Use Node 24 and Go 1.27 with `curl` and `sha256sum`. Build downloads are verified against pinned hashes. The GitHub Actions workflow checks the catalog and progress logic, then boots and repairs all three Linux incidents before publishing the site to Pages. The domain is managed in Pages and Cloudflare DNS. See [third-party notices and sources](site/notices.html).

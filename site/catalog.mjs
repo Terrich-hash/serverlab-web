@@ -1,0 +1,42 @@
+export const tracks = [
+  {id:"linux", name:"Linux & Networking", summary:"Read logs, inspect sockets, recover a service, and debug capacity failures."},
+  {id:"git", name:"Git & Version Control", summary:"Resolve conflicts and recover mistaken changes without rewriting shared history."},
+  {id:"terraform", name:"Terraform", summary:"Debug an invalid plan and review infrastructure changes using a mock provider."},
+  {id:"cloud", name:"Cloud & DevOps", summary:"Trace service routing, then practise deployment and incident response in bounded labs."},
+  {id:"kubernetes", name:"Kubernetes", summary:"Diagnose unhealthy rollouts, mismatched selectors, and service recovery."},
+];
+export const catalog = [
+  {id:"wrong-upstream", code:"LIN-001", track:"linux", live:true, title:"The Midnight 502",
+    description:"Inventory is healthy, but requests through the gateway fail. Follow the traffic and restore the route.",
+    level:"Beginner", minutes:10, skills:"Logs · TCP ports · config reload",
+    steps:["Reproduce the HTTP 502 through the gateway.","Compare the gateway’s upstream with listening ports.","Correct the config, reload the running proxy, and verify HTTP 200."],
+    hints:["Run ./labctl probe and tail gateway.log.","Compare netstat -lnt with cat upstream.conf. Reload the gateway with kill -HUP $(cat gateway.pid)."]},
+  {id:"inventory-down", code:"LIN-002", track:"linux", live:true, title:"The Missing Inventory Service",
+    description:"The gateway’s config looks right, but its upstream stopped. Work out which process is absent and bring it back.",
+    level:"Beginner", minutes:8, skills:"Process checks · ports · service recovery",
+    steps:["Reproduce the failure and check the gateway log.","Find which process or listening port is missing.","Start Inventory, then verify the original request succeeds."],
+    hints:["Compare cat upstream.conf with netstat -lnt and ps.","Start the upstream with ./labctl inventory > inventory.log 2>&1 &. Don’t change the proxy’s correct port."]},
+  {id:"disk-full", code:"LIN-003", track:"linux", live:true, title:"The Full Spool",
+    description:"The gateway returns 507 even though Inventory is running. Find what filled a small Linux filesystem and restore writes.",
+    level:"Intermediate", minutes:12, skills:"Mounted filesystems · disk usage · logs",
+    steps:["Reproduce the HTTP 507 and inspect the gateway log.","Compare disk capacity and file usage under the lab’s spool directory.","Clear the disposable debug log and verify HTTP 200 without restarting services."],
+    hints:["Run df -h spool, du -ah spool, and tail gateway.log.","The standalone debug log is a lab fixture. Free space in spool and run ./labctl check. No host files are involved."]},
+  {id:"merge-conflict", code:"GIT-001", track:"git", live:false, title:"Two Fixes, One Conflict", description:"Resolve a merge conflict without accidentally dropping either fix.", level:"Beginner", minutes:12, skills:"Merge · conflict resolution"},
+  {id:"safe-revert", code:"GIT-002", track:"git", live:false, title:"Undo the Shared Commit", description:"Restore behavior with a revert that keeps shared branch history intact.", level:"Intermediate", minutes:15, skills:"Revert · log · review"},
+  {id:"broken-plan", code:"IAC-001", track:"terraform", live:false, title:"The Broken Terraform Plan", description:"Trace invalid variables and failed checks without provisioning cloud resources.", level:"Beginner", minutes:15, skills:"Validate · plan · mock provider"},
+  {id:"dangerous-plan", code:"IAC-002", track:"terraform", live:false, title:"Spot the Unexpected Replacement", description:"Review a plan that would replace a working resource and preserve it safely.", level:"Intermediate", minutes:18, skills:"Plan review · resource lifecycle"},
+  {id:"service-routing", code:"CLD-001", track:"cloud", live:false, title:"The Unreachable Service", description:"Trace a sandbox request through DNS, load balancing and service health.", level:"Intermediate", minutes:18, skills:"DNS · routing · load balancing"},
+  {id:"deployment-gate", code:"CLD-002", track:"cloud", live:false, title:"The Failed Deployment Gate", description:"Find why a release failed validation and promote the last healthy build.", level:"Intermediate", minutes:20, skills:"CI/CD · promotion · recovery"},
+  {id:"pod-not-ready", code:"K8S-001", track:"kubernetes", live:false, title:"Running but Not Ready", description:"Trace a readiness probe failure and restore a healthy rollout in a disposable cluster.", level:"Intermediate", minutes:20, skills:"Pods · probes · events"},
+  {id:"empty-service", code:"K8S-002", track:"kubernetes", live:false, title:"The Service With No Endpoints", description:"Follow the Service selector to the pods and repair a label mismatch.", level:"Intermediate", minutes:18, skills:"Services · selectors · EndpointSlices"},
+];
+export const available = catalog.filter(incident=>incident.live);
+export const trackName = Object.fromEntries(tracks.map(t=>[t.id,t.name]));
+export const findIncident = id => catalog.find(item=>item.id===id);
+export function matchIncidents({search="",track="all",status="all"}={}) {
+  const q=search.trim().toLowerCase();
+  return catalog.filter(item=>
+    (track==="all" || track===item.track) &&
+    (status==="all" || status===(item.live?"live":"planned")) &&
+    (!q || `${item.code} ${item.title} ${item.description} ${item.skills} ${trackName[item.track]}`.toLowerCase().includes(q)));
+}

@@ -1,7 +1,11 @@
 export const prompt = "~% ";
 export const ready = "SERVERLAB_READY";
 export const failed = "SERVERLAB_START_FAILED";
-export const bootCommand = "if [ -r /mnt/start.sh ]; then exec /bin/sh /mnt/start.sh /mnt; else printf '\\nSERVERLAB_START_FAILED\\n'; fi\n";
+const allowedScenarios = new Set(["wrong-upstream", "inventory-down", "disk-full"]);
+function bootCommand(scenario) {
+  if(!allowedScenarios.has(scenario)) throw new Error("Unknown lab scenario");
+  return `if [ -r /mnt/start.sh ]; then exec /bin/sh /mnt/start.sh ${scenario}; else printf '\\nSERVERLAB_START_FAILED\\n'; fi\n`;
+}
 
 export function emulatorOptions(assets) {
   const src = stem => ({url: assets + stem});
@@ -21,7 +25,8 @@ export function emulatorOptions(assets) {
   };
 }
 
-export function wireBoot(vm, programs, receive, notify) {
+export function wireBoot(vm, programs, receive, notify, scenario="wrong-upstream") {
+  const command=bootCommand(scenario);
   let tail = "", injected = false, live = false, disposed = false;
   vm.add_listener("serial0-output-byte", (value) => {
     if (disposed) return;
@@ -31,7 +36,7 @@ export function wireBoot(vm, programs, receive, notify) {
     tail = (tail + ch).slice(-1024);
     if (!injected && tail.endsWith(prompt)) {
       injected = true;
-      vm.serial0_send(bootCommand);
+      vm.serial0_send(command);
     }
     if (!live && tail.endsWith("\n" + failed)) {
       notify("fail");
