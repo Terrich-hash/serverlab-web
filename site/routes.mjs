@@ -20,3 +20,19 @@ export function legacyDestination(href){
 export function launchUrl(id){
   return "./lab.html?"+new URLSearchParams({incident:id});
 }
+
+export function badgeElementId(incidentId){
+  return "badge-"+incidentId;
+}
+
+export function badgeUrl(incidentId){
+  return "./badges.html#"+encodeURIComponent(badgeElementId(incidentId));
+}
+
+export function completedRepairCopy(title,earned){
+  return {
+    summary:title+" is repaired. The service check passed.",
+    badge:earned?"Badge unlocked":"Badge already earned",
+    detail:earned?"Your practice badge is ready to personalize and download.":"Your existing badge is available to download again.",
+  };
+}

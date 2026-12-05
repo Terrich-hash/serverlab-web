@@ -137,3 +137,15 @@ main:focus{outline:none}
   #workbench .section-head{align-items:flex-start}
 }
 @media(max-width:560px){.mast nav a:last-child:nth-child(3n+1){grid-column:1/-1}}
+
+.repair-completion{width:min(calc(100% - 2rem),30rem);max-height:calc(100% - 2rem);padding:0;border:1px solid #547a59;border-radius:20px;background:radial-gradient(ellipse at top right,#304d32,#16221b 60%);color:var(--ink);box-shadow:0 20px 85px #060f0aaf;overflow:auto}
+.repair-completion::backdrop{background:#08100bca}
+.celebration-inner{padding:clamp(1.2rem,5vw,2rem)}
+.celebration-seal{display:grid;place-items:center;width:3.25rem;height:3.25rem;margin-bottom:1rem;border-radius:50%;background:var(--mint);color:#183123;box-shadow:0 0 0 .4rem #aaff8322;font-size:1.6rem;font-weight:850}
+.celebration-inner h2{margin:0;font-size:clamp(1.8rem,7vw,2.6rem);line-height:1.1}
+.celebration-award{display:flex;align-items:center;gap:.7rem;margin:1.15rem 0;padding:.75rem;border:1px solid #47654b;border-radius:12px;background:#263b2b}
+.celebration-award .award-icon{margin:0;flex:none}
+.celebration-award .muted{margin:.12rem 0 0;font-size:.88rem}
+.celebration-actions{display:flex;flex-wrap:wrap;gap:.55rem}
+#repair-sync-status:empty{display:none}
+.reward-card:target{outline:2px solid var(--mint);outline-offset:3px;scroll-margin-top:8rem}

@@ -1,7 +1,7 @@
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {launchUrl,legacyDestination} from "../site/routes.mjs";
+import {badgeElementId,badgeUrl,completedRepairCopy,launchUrl,legacyDestination} from "../site/routes.mjs";
 const page=file=>readFileSync(new URL("../site/"+file,import.meta.url),"utf8");
 const origin="https://lab.terrich.dev";
 test("legacy public bookmarks and OAuth/mail links forward to standalone pages",()=>{
@@ -32,4 +32,13 @@ test("each page serves real, distinct HTML and only the workbench loads Linux",(
   assert.match(page("index.html"),/id="next-incident"/);
   assert.match(page("lab.html"),/id="reward-jump" href="\.\/badges\.html"/);
   assert.match(page("privacy.html"),/href="\.\/account\.html"/);
+});
+
+test("verified incidents point directly to their own badge and distinguish replay",()=>{
+  assert.equal(badgeElementId("wrong-upstream"),"badge-wrong-upstream");
+  assert.equal(badgeUrl("inventory-down"),"./badges.html#badge-inventory-down");
+  assert.equal(completedRepairCopy("The Midnight 502",true).badge,"Badge unlocked");
+  assert.equal(completedRepairCopy("The Midnight 502",false).badge,"Badge already earned");
+  assert.match(page("lab.html"),/<dialog id="repair-completion"[^>]+aria-labelledby="repair-celebration-title"/);
+  assert.match(page("lab.html"),/id="repair-badge-link"/);
 });

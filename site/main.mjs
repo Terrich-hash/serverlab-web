@@ -3,7 +3,7 @@ import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./
 import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs";
 import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=badge-names-1";
 import {accountRequest} from "./accounts.mjs";
-import {launchUrl,legacyDestination} from "./routes.mjs";
+import {launchUrl,legacyDestination,badgeElementId,badgeUrl,completedRepairCopy} from "./routes.mjs?v=celebration-1";
 
 const redirectTo=legacyDestination(window.location.href);
 if(redirectTo)window.location.replace(redirectTo);
@@ -149,6 +149,19 @@ function drawProgress(){
   else if(page==="badges")drawRewards();
   else if(page==="leaderboard")drawSubmission();
 }
+let lastFocusedBadge="";
+function focusLinkedBadge(){
+  if(page!=="badges"||accountLoading)return;
+  const requested=available.map(item=>badgeElementId(item.id)).find(id=>location.hash==="#"+id);
+  if(!requested){lastFocusedBadge="";return;}
+  if(lastFocusedBadge===requested)return;
+  const card=by(requested);
+  if(!card)return;
+  lastFocusedBadge=requested;
+  card.focus({preventScroll:true});
+  card.scrollIntoView({block:"center"});
+}
+if(page==="badges")window.addEventListener("hashchange",focusLinkedBadge);
 function drawRewards(){
   const badges=unlockedBadges(progress);
   const grid=by("badge-grid");
@@ -159,6 +172,8 @@ function drawRewards(){
   for(const item of available){
     const badge=badges.find(x=>x.id===item.id);
     const card=el("article","panel reward-card"+(badge?" unlocked":" locked"));
+    card.id=badgeElementId(item.id);
+    card.tabIndex=-1;
     const icon=el("div","award-icon",badge?"✓":"○");icon.setAttribute("aria-hidden","true");
     card.append(icon,el("p","mono",item.code),el("h3","",item.title),el("p","muted",badge?"Incident repaired":"Locked until the repair check passes"));
     if(badge){
@@ -199,6 +214,7 @@ function drawRewards(){
     }
     grid.append(card);
   }
+  focusLinkedBadge();
 }
 function drawSubmission(){
   const url=submissionUrl(progress), submit=by("submit-score");
@@ -261,6 +277,7 @@ function updateAccountControls(){
 const accountNote=value=>{
   const note=by("account-status")||by("sync-status");
   if(note)note.textContent=value;
+  if(by("repair-completion")?.open)by("repair-sync-status").textContent=value;
 };
 function discardSignedInSession(){
   clearTimeout(syncTimer); queue.clear(); account=null; progress=guestProgress();persistent=Boolean(storage);
@@ -409,6 +426,18 @@ async function close(){
   renderButtons();
   if(old) await old.destroy();
 }
+function celebrateRepair(earned){
+  const dialog=by("repair-completion");
+  const copy=completedRepairCopy(current.title,earned);
+  by("repair-celebration-summary").textContent=copy.summary;
+  by("repair-badge-state").textContent=copy.badge;
+  by("repair-badge-detail").textContent=copy.detail;
+  by("repair-badge-link").href=badgeUrl(current.id);
+  by("repair-sync-status").textContent=account&&queue.size?"Saving your account progress…":"";
+  if(typeof dialog.showModal==="function"&&!dialog.open)dialog.showModal();
+}
+on("dismiss-celebration","click",()=>by("repair-completion").close());
+on("repair-completion","close",()=>by("grade").focus({preventScroll:true}));
 function serial(character){
   xterm.write(character);
   if(character==="\r")return;
@@ -419,8 +448,10 @@ function serial(character){
     writeProgress(true);
     status("Repair verified");
     by("reward-jump").hidden=false;
+    by("reward-jump").href=badgeUrl(current.id);
     by("reward-jump").textContent=newlyEarned?"Badge unlocked · view badges ↗":"View your badge ↗";
     note(newlyEarned?"HTTP 200 received. Your badge is ready to download.":"HTTP 200 received. Your badge is already saved.");
+    celebrateRepair(newlyEarned);
   }else if(Date.now()<=verifyUntil&&serialLine.trim()==="NOT RECOVERED"){
     verifyUntil=0;
     note("Not recovered yet. Use the terminal output to keep investigating.");
@@ -512,6 +543,7 @@ if(page==="workbench"){
   briefing();renderButtons();
   window.addEventListener("pagehide",()=>{
     if(!active)return;
+    if(by("repair-completion").open)by("repair-completion").close();
     void close().catch(()=>{});
     briefing();xterm?.reset();xterm?.writeln("Boot this incident’s fresh Linux guest to begin.");
   });
