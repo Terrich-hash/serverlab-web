@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Free DevOps incident practice. Boot a real Linux guest in your browser, troubleshoot a broken service, and track your repairs.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>ServerLab | DevOps practice dashboard</title>
-<link rel="stylesheet" href="./style.css?v=badge-names-1">
+<link rel="stylesheet" href="./style.css?v=accounts-1">
 <link rel="stylesheet" href="./assets/xterm.css">
 <script defer src="./assets/xterm.js"></script>
 <script defer src="./assets/libv86.js"></script>
-<script type="module" src="./main.mjs?v=badge-names-1"></script>
+<script type="module" src="./main.mjs?v=accounts-1"></script>
 </head>
 <body>
 <a class="skip" href="#dashboard">Skip to dashboard</a>
 <header class="mast">
   <a class="brand" href="#dashboard" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
   <nav aria-label="Main navigation">
-    <a href="#dashboard">Dashboard</a><a href="#incidents">Incidents</a><a href="#roadmap">Roadmap</a><a href="#badges">Badges</a><a href="#leaderboard">Leaderboard</a><a href="#feedback">Feedback</a>
+    <a href="#dashboard">Dashboard</a><a href="#incidents">Incidents</a><a href="#roadmap">Roadmap</a><a href="#badges">Badges</a><a href="#leaderboard">Leaderboard</a><a href="#feedback">Feedback</a><a href="#account">Account</a>
   </nav>
   <span class="pill mast-pill">Real browser Linux</span>
 </header>
@@ -46,6 +46,26 @@
       <div><strong id="complete-metric">0</strong><span>Repairs verified</span></div>
       <div><strong id="planned-metric">8</strong><span>Planned incidents</span></div>
       <div><strong id="tracks-metric">5</strong><span>Tracks</span></div>
+    </div>
+  </section>
+
+  <section id="account" class="section" aria-labelledby="account-title">
+    <div class="panel account-card">
+      <p class="kicker">YOUR SERVERLAB ACCOUNT</p>
+      <h2 id="account-title">Pick up where you left off</h2>
+      <p id="account-detail" class="muted">Sign in to sync lab progress and badge eligibility across devices. Guest practice is still available.</p>
+      <div id="account-providers" class="account-actions" hidden>
+        <a id="google-login" class="button-link" href="https://accounts.terrich.dev/oauth/google/start" hidden>Continue with Google</a>
+        <a id="github-login" class="button-link" href="https://accounts.terrich.dev/oauth/github/start" hidden>Continue with GitHub</a>
+      </div>
+      <div id="account-controls" class="account-actions" hidden>
+        <button id="import-progress" class="secondary" type="button" hidden>Import this browser’s guest progress</button>
+        <button id="retry-sync" class="secondary" type="button" hidden>Retry sync</button>
+        <button id="sign-out" class="secondary" type="button">Sign out</button>
+        <button id="delete-account" class="secondary" type="button">Delete my account</button>
+      </div>
+      <p id="account-status" role="status" class="muted">Checking sign-in availability…</p>
+      <p class="account-privacy"><a href="./privacy.html">Account privacy</a></p>
     </div>
   </section>
 

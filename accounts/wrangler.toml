@@ -1,0 +1,22 @@
+name = "serverlab-accounts"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "accounts.terrich.dev"
+custom_domain = true
+
+[vars]
+SITE_ORIGIN = "https://lab.terrich.dev"
+AUTH_ORIGIN = "https://accounts.terrich.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "serverlab-accounts"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["15 3 * * *"]

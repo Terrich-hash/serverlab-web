@@ -2,6 +2,7 @@ import {emulatorOptions,wireBoot} from "./guest.mjs";
 import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs";
 import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs";
 import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=badge-names-1";
+import {accountRequest} from "./accounts.mjs";
 import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs";
 
 const by = id => document.getElementById(id);
@@ -18,6 +19,9 @@ let storage;
 try { storage=window.localStorage; } catch {}
 let progress=readProgress(storage);
 let persistent=Boolean(storage);
+let account=null, accountSync=false, accountBusy=false, queue=new Map(), syncTimer;
+const attempts=value=>Object.entries(value.records).map(([id,row])=>({id,complete:Boolean(row.completedAt)}));
+const guestProgress=()=>readProgress(storage);
 let current=available[0], nextSuggested=available[0];
 let vm, unwire, ready=false, active=false, timeout, generation=0;
 let verifyUntil=0, serialLine="";
@@ -47,12 +51,13 @@ function drawDashboard() {
   bar.value=summary.complete;
   bar.textContent=summary.complete+" of "+summary.total;
   by("progress-detail").textContent=(summary.started ? `${summary.started} live incident${summary.started===1?"":"s"} attempted. ` : "No incidents started yet. ")
-    +(persistent?"Progress is saved on this device.":"Browser storage is unavailable; progress lasts for this tab.");
+    +(account?(queue.size?"Account progress has changes waiting to sync.":"Progress is saved to your account.")
+      :(persistent?"Guest progress is saved on this device.":"Browser storage is unavailable; guest progress lasts for this tab."));
   by("complete-metric").textContent=summary.complete;
   by("live-metric").textContent=available.length;
   by("planned-metric").textContent=catalog.length-available.length;
   by("tracks-metric").textContent=tracks.length;
-  by("clear-progress").disabled=!summary.started;
+  by("clear-progress").disabled=!summary.started||accountSync||accountBusy;
   by("next-title").textContent=nextSuggested.title;
   by("next-description").textContent=nextSuggested.description;
   by("next-incident").textContent=summary.complete===summary.total ? "Replay a lab ↗" : "Open incident ↗";
@@ -200,11 +205,93 @@ async function loadBoard(){
       :"The public leaderboard is temporarily unavailable. Your local progress and badges are unaffected.";
   }finally{boardLoading=false;by("refresh-board").disabled=false;}
 }
-function writeProgress(complete=false){
-  progress=recordProgress(progress,current.id,complete);
-  persistent=saveProgress(storage,progress);
+function updateAccountControls(){
+  by("account-controls").hidden=!account;
+  by("account-providers").hidden=Boolean(account)||(
+    by("google-login").hidden&&by("github-login").hidden);
+  by("import-progress").hidden=!account||!attempts(guestProgress()).length;
+  by("retry-sync").hidden=!account||!queue.size||accountSync;
+  for(const id of ["import-progress","retry-sync","sign-out","delete-account"])
+    by(id).disabled=accountBusy||accountSync;
+  if(account)by("account-detail").textContent="Signed in as "+account.name+" with "+(account.provider==="google"?"Google.":"GitHub.");
+  else by("account-detail").textContent="Sign in to sync lab progress and badge eligibility across devices. Guest practice is still available.";
   drawProgress();
 }
+const accountNote=value=>{by("account-status").textContent=value;};
+function discardSignedInSession(){
+  clearTimeout(syncTimer); queue.clear(); account=null; progress=guestProgress();persistent=Boolean(storage);
+  by("reward-jump").hidden=true; updateAccountControls();
+}
+function queueEvent(id,complete){
+  queue.set(id,{id,complete:Boolean(complete||queue.get(id)?.complete)});
+}
+async function flushProgress(){
+  if(!account||accountSync||accountBusy||!queue.size)return;
+  accountSync=true; const expected=account.id, sent=[...queue.values()];
+  updateAccountControls(); accountNote("Syncing account progress…");
+  let success=false;
+  try{
+    const saved=await accountRequest("/v1/progress","POST",expected,{events:sent});
+    for(const row of sent)if(queue.get(row.id)===row)queue.delete(row.id);
+    progress=cleanProgress(saved.progress);
+    for(const row of queue.values())progress=recordProgress(progress,row.id,row.complete);
+    success=true;
+    accountNote("Progress synced. Your badge name stays on this device.");
+  }catch(error){
+    if(error.status===401||error.status===409){
+      accountNote("Your session changed. Refresh to sign in again. Any unsynced changes from this session were not saved.");
+      discardSignedInSession();
+    }else accountNote("Couldn’t sync yet. Keep this tab open and use Retry sync.");
+  }finally{
+    accountSync=false;updateAccountControls();
+    if(success&&queue.size) scheduleSync();
+  }
+}
+function scheduleSync(){clearTimeout(syncTimer); syncTimer=setTimeout(flushProgress,250);}
+function writeProgress(complete=false){
+  progress=recordProgress(progress,current.id,complete);
+  if(account){queueEvent(current.id,complete);scheduleSync();}
+  else persistent=saveProgress(storage,progress);
+  drawProgress();
+}
+async function setupAccount(){
+  let notice=new URL(window.location.href).searchParams.get("signin");
+  try{
+    const data=await accountRequest("/v1/session");
+    for(const id of ["google","github"])by(id+"-login").hidden=!data.providers.includes(id);
+    if(data.account){
+      account=data.account;
+      progress=cleanProgress(data.progress);
+      by("reward-jump").hidden=true;
+      accountNote("Account progress loaded. Import guest progress if you want to keep it.");
+    }else accountNote({retry:"Sign-in could not be completed. Try again.",cancelled:"Sign-in canceled.",unavailable:"That sign-in provider is not available yet."}[notice]||
+      (data.providers.length?"No account needed to try a lab.":"Account sign-in isn’t configured yet."));
+  }catch{accountNote("Sign-in is temporarily unavailable. Guest labs still work.");}
+  updateAccountControls();
+}
+async function accountAction(path,method,okMessage,done){
+  if(!account||accountBusy||accountSync)return;
+  accountBusy=true;updateAccountControls();
+  try{const data=await accountRequest(path,method,account.id);done(data);accountNote(okMessage);}
+  catch(error){if(error.status===401||error.status===409)discardSignedInSession();accountNote("This action could not be completed. Refresh and try again.");}
+  finally{accountBusy=false;updateAccountControls();}
+}
+by("import-progress").addEventListener("click",()=>{
+  if(!account||!window.confirm("Copy this browser’s guest progress into the signed-in account?"))return;
+  for(const row of attempts(guestProgress())){queueEvent(row.id,row.complete);progress=recordProgress(progress,row.id,row.complete);}
+  flushProgress();
+});
+by("retry-sync").addEventListener("click",flushProgress);
+by("sign-out").addEventListener("click",()=>{
+  if(queue.size&&!window.confirm("Sign out without saving pending changes?"))return;
+  accountAction("/v1/logout","POST","Signed out. Guest progress is separate.",discardSignedInSession);
+});
+by("delete-account").addEventListener("click",()=>{
+  if(!window.confirm("Permanently delete your ServerLab account and synced progress? Your Google or GitHub account will not be affected."))return;
+  accountAction("/v1/account","DELETE","ServerLab account deleted.",discardSignedInSession);
+});
+window.addEventListener("online",()=>{if(queue.size)flushProgress();});
+
 function renderButtons() {
   by("boot").disabled=active;
   by("reset").disabled=!active;
@@ -306,8 +393,15 @@ by("grade").addEventListener("click",()=>{
 });
 by("next-incident").addEventListener("click",()=>selectLab(nextSuggested.id));
 by("clear-progress").addEventListener("click",()=>{
-  if(!window.confirm("Clear completed and attempted incidents saved on this device?"))return;
-  progress=cleanProgress(null); persistent=saveProgress(storage,progress); by("reward-jump").hidden=true; drawProgress();
+  if(account){
+    if(!window.confirm("Clear synced account progress and badges on all devices?"))return;
+    accountAction("/v1/progress","DELETE","Account progress cleared.",()=>{
+      clearTimeout(syncTimer);queue.clear();progress=cleanProgress(null);by("reward-jump").hidden=true;
+    });
+  }else{
+    if(!window.confirm("Clear completed and attempted incidents saved on this device?"))return;
+    progress=cleanProgress(null);persistent=saveProgress(storage,progress);by("reward-jump").hidden=true;drawProgress();
+  }
 });
 by("search-incidents").addEventListener("input",drawCatalog);
 by("track-filter").addEventListener("change",drawCatalog);
@@ -346,4 +440,4 @@ if("IntersectionObserver" in window){
   });
   observer.observe(by("leaderboard"));
 }else loadBoard();
-briefing(); drawProgress(); renderButtons();
+briefing(); drawProgress(); renderButtons(); setupAccount();

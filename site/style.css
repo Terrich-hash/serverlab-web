@@ -93,3 +93,11 @@ progress::-webkit-progress-bar{background:#2d3a2e}progress::-webkit-progress-val
 .mast nav a[aria-current="location"]{color:var(--mint);background:#2a402d;border-color:#456749}
 @media(max-width:760px){.mast{flex-wrap:wrap}.mast-pill{display:none}.mast nav{flex:1}}
 @media(max-width:560px){.mast nav{flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.mast nav a{padding:.24rem .32rem;font-size:.78rem}section[id]{scroll-margin-top:8rem}}
+
+.account-card{border-color:#3c5642;background:linear-gradient(115deg,#223327,#151e19 73%)}
+.account-card h2{margin:.2rem 0 .45rem}
+.account-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin:.85rem 0}
+.account-privacy{margin:.6rem 0 0;font-size:.86rem}
+.privacy-page{max-width:48rem;padding-top:2.5rem}
+.privacy-page h1{font-size:clamp(2rem,7vw,3.4rem);margin:.65rem 0}
+.privacy-page p,.privacy-page li{line-height:1.6;color:var(--muted)}

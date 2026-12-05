@@ -1,0 +1,117 @@
+import {readFileSync} from "node:fs";
+import {DatabaseSync} from "node:sqlite";
+import {createHash} from "node:crypto";
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import worker,{handle} from "./worker.mjs";
+
+const site="https://lab.terrich.dev", api="https://accounts.terrich.dev";
+function sandbox(){
+  const raw=new DatabaseSync(":memory:");
+  raw.exec("PRAGMA foreign_keys=ON");
+  raw.exec(readFileSync(new URL("./migrations/0001_accounts.sql",import.meta.url),"utf8"));
+  const DB={prepare(sql){return{bind(...args){
+    const s=raw.prepare(sql);
+    return {first:async()=>s.get(...args)??null,all:async()=>({results:s.all(...args)}),run:async()=>s.run(...args)};
+  }}},async batch(statements){
+    raw.exec("BEGIN");
+    try{const out=[];for(const statement of statements)out.push(await statement.run());raw.exec("COMMIT");return out;}
+    catch(e){raw.exec("ROLLBACK");throw e;}
+  }};
+  const env={DB,SITE_ORIGIN:site,AUTH_ORIGIN:api,GOOGLE_CLIENT_ID:"google-test",
+    GOOGLE_CLIENT_SECRET:"google-placeholder",GITHUB_CLIENT_ID:"github-test",GITHUB_CLIENT_SECRET:"github-placeholder"};
+  return {raw,env};
+}
+const digest=s=>createHash("sha256").update(s).digest("base64url");
+const request=(path,{method="GET",cookie,id,body,origin=site}={})=>{
+  const headers=new Headers({"Origin":origin});
+  if(cookie)headers.set("Cookie",cookie);
+  if(id)headers.set("X-ServerLab-Account",id);
+  if(body!==undefined)headers.set("Content-Type","application/json");
+  return new Request(api+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+};
+function portal(key,id,setChallenge){
+  const token=key==="google"?"https://oauth2.googleapis.com/token":"https://github.com/login/oauth/access_token";
+  const user=key==="google"?"https://openidconnect.googleapis.com/v1/userinfo":"https://api.github.com/user";
+  return async (u,init)=>{
+    if(u===token){
+      assert.equal(init.redirect,"error");
+      assert.equal(digest(init.body.get("code_verifier")),setChallenge);
+      assert.equal(init.body.get("redirect_uri"),api+"/oauth/"+key+"/callback");
+      return Response.json({access_token:"unused-after-lookup"});
+    }
+    assert.equal(u,user);
+    assert.equal(init.headers.Authorization,"Bearer unused-after-lookup");
+    return Response.json(key==="google"?{sub:id,name:"Learner",email:"never-stored@example.test"}:{id,name:"Learner",login:"learner"});
+  };
+}
+const activeCookie=r=>r.headers.getSetCookie().find(c=>c.startsWith("__Host-serverlab-session=")).split(";")[0];
+async function start(env,key){
+  const r=await handle(request("/oauth/"+key+"/start"),env);
+  assert.equal(r.status,303);
+  const target=new URL(r.headers.get("location"));
+  assert.equal(target.searchParams.get("code_challenge_method"),"S256");
+  const state=target.searchParams.get("state"), challenge=target.searchParams.get("code_challenge");
+  const login=r.headers.getSetCookie()[0];
+  assert.match(login,/; Path=\/; Secure; HttpOnly; SameSite=Lax/);
+  return {target,challenge,state,browser:login.split(";")[0]};
+}
+async function signIn(env,key,id){
+  const {challenge,state,browser}=await start(env,key);
+  const callback="/oauth/"+key+"/callback?state="+state+"&code=mock-code";
+  const r=await handle(request(callback,{cookie:browser}),env,portal(key,id,challenge));
+  assert.equal(r.headers.get("location"),site+"/#account");
+  const cookie=activeCookie(r);
+  return {cookie,...await (await handle(request("/v1/session",{cookie}),env)).json()};
+}
+const update=(env,who,events,overrideId=who.account.id)=>handle(request("/v1/progress",{method:"POST",cookie:who.cookie,id:overrideId,body:{events}}),env);
+
+test("both OAuth providers use PKCE; callbacks are browser-bound and single-use",async()=>{
+  const {env,raw}=sandbox();
+  const {target,challenge,state,browser}=await start(env,"google");
+  assert.equal(target.searchParams.get("scope"),"openid profile");
+  assert.notEqual(raw.prepare("SELECT state_hash FROM oauth_flows").get().state_hash,state);
+  const url="/oauth/google/callback?state="+state+"&code=ok";
+  const never=async()=>assert.fail("The callback must not reach the provider");
+  assert.match((await handle(request(url),env,never)).headers.get("location"),/signin=retry/);
+  const good=await handle(request(url,{cookie:browser}),env,portal("google","1111",challenge));
+  assert.equal(good.headers.get("location"),site+"/#account");
+  assert.match((await handle(request(url,{cookie:browser}),env,never)).headers.get("location"),/signin=retry/);
+  assert.ok((await signIn(env,"github",1111)).account);
+  const cols=raw.prepare("SELECT * FROM accounts").all();
+  assert.equal(cols.length,2);assert.doesNotMatch(JSON.stringify(cols),/never-stored|unused-after-lookup/);
+  assert.doesNotMatch(JSON.stringify(raw.prepare("SELECT * FROM sessions").all()),new RegExp(activeCookie(good).split("=")[1]));
+});
+test("private sessions enforce CORS, account ownership, idempotency and cascade deletion",async()=>{
+  const {env,raw}=sandbox();
+  const guest=await worker.fetch(request("/v1/session"),env,{});
+  assert.deepEqual((await guest.json()).account,null);
+  assert.equal((await handle(request("/v1/session",{origin:"https://other.terrich.dev"}),env)).status,403);
+  const a=await signIn(env,"google","101");
+  const b=await signIn(env,"github",101);
+  assert.equal((await update(env,a,[{id:"wrong-upstream",complete:true}],b.account.id)).status,409);
+  assert.equal((await update(env,a,[{id:"fake-incident",complete:true}])).status,400);
+  assert.equal((await update(env,a,[{id:"wrong-upstream",complete:true}])).status,200);
+  const replay=await (await update(env,a,[{id:"wrong-upstream",complete:false}])).json();
+  assert.ok(replay.progress.records["wrong-upstream"].completedAt);
+  const a2=await signIn(env,"google","101");
+  assert.ok(a2.progress.records["wrong-upstream"].completedAt);
+  const b2=await signIn(env,"github",101);
+  assert.deepEqual(b2.progress.records,{});
+  assert.equal((await handle(request("/v1/logout",{method:"POST",cookie:b2.cookie,id:b2.account.id}),env)).status,200);
+  assert.equal((await update(env,b2,[{id:"wrong-upstream",complete:true}])).status,401);
+  assert.equal((await handle(request("/v1/account",{method:"DELETE",cookie:a.cookie,id:a.account.id}),env)).status,200);
+  assert.equal((await update(env,a2,[{id:"wrong-upstream",complete:true}])).status,401);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM progress").get().n,0);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM accounts").get().n,1);
+});
+test("expired sign-in flows and sessions cannot be used and are purged",async()=>{
+  const {raw,env}=sandbox(); const stale=await start(env,"google"); const current=await signIn(env,"google","101");
+  raw.exec("UPDATE oauth_flows SET expires_at=0; UPDATE sessions SET expires_at=0");
+  const cb="/oauth/google/callback?state="+stale.state+"&code=ok";
+  assert.match((await handle(request(cb,{cookie:stale.browser}),env,()=>assert.fail())).headers.get("location"),/signin=retry/);
+  assert.equal((await update(env,current,[{id:"wrong-upstream",complete:true}])).status,401);
+  await worker.scheduled({},env);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM oauth_flows").get().n,0);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM sessions").get().n,0);
+});
