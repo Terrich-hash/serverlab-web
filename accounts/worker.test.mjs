@@ -11,6 +11,7 @@ function sandbox({emailMigration=true}={}){
   raw.exec("PRAGMA foreign_keys=ON");
   raw.exec(readFileSync(new URL("./migrations/0001_accounts.sql",import.meta.url),"utf8"));
   if(emailMigration)raw.exec(readFileSync(new URL("./migrations/0002_email_accounts.sql",import.meta.url),"utf8"));
+  if(emailMigration)raw.exec(readFileSync(new URL("./migrations/0003_email_delivery_health.sql",import.meta.url),"utf8"));
   const DB={prepare(sql){return{bind(...args){
     const s=raw.prepare(sql);
     return {first:async()=>s.get(...args)??null,all:async()=>({results:s.all(...args)}),run:async()=>s.run(...args)};
@@ -144,6 +145,7 @@ test("email signup proves inbox ownership; sign-in by either verified email or u
   assert.equal(miss.status,202);assert.deepEqual(await miss.json(),{ok:true});assert.equal(delivered.length,0);
   const pending=await startEmail({mode:"signup",identifier:"Learner@Example.test",username:"Test_User"});
   assert.equal(pending.status,202);assert.equal(delivered[0].to,"learner@example.test");
+  assert.equal(raw.prepare("SELECT result_kind FROM email_delivery_health").get().result_kind,"accepted");
   assert.equal(raw.prepare("SELECT COUNT(*) n FROM accounts").get().n,0);
   const cohort=emailBrowser(pending), token=delivered[0].token;
   assert.equal((await finishEmail(token,emailBrowser(miss))).status,400);

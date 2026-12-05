@@ -127,8 +127,8 @@ async function allowEmailBucket(env,label,value,period,max,now){
 async function sendEmailLink(env,dest,token,upstream){
   const url=new URL(env.SITE_ORIGIN);
   url.hash="email="+token;
-  return upstream("https://api.resend.com/emails",{method:"POST",redirect:"error",signal:AbortSignal.timeout(6000),
-    headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
+  return upstream("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(6000),
+    headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","User-Agent":"ServerLab/1.0"},
     body:JSON.stringify({from:env.EMAIL_FROM,to:[dest],subject:"Your ServerLab sign-in link",
       text:"Open this one-time link in the same browser you used to request it, then choose Finish signing in. It expires in 15 minutes.\n\n"+url.href+"\n\nIf you didn’t request this, ignore this email."})});
 }
@@ -155,8 +155,29 @@ async function startEmail(req,env,h,upstream,ctx){
   await env.DB.prepare("INSERT INTO email_flows(token_hash,browser_hash,email,username,account_id,expires_at) VALUES (?,?,?,?,?,?)")
     .bind(tokenHash,await hash(browserToken),email,username,signUp?null:record.account_id,now+900).run();
   const deliver=(async()=>{
-    try{const response=await sendEmailLink(env,email,token,upstream);if(response.ok)return;}catch{}
-    await env.DB.prepare("DELETE FROM email_flows WHERE token_hash=?").bind(tokenHash).run();
+    let status=0, kind="network_error";
+    try{
+      const response=await sendEmailLink(env,email,token,upstream);status=response.status;
+      kind=response.ok?"accepted":"provider_rejected";
+      if(!response.ok){
+        const info=await response.json().catch(()=>null);
+        if(["invalid_api_key","missing_api_key","restricted_api_key","validation_error","not_found",
+          "rate_limit_exceeded","daily_quota_exceeded","monthly_quota_exceeded","application_error",
+          "invalid_from_address","invalid_parameter","invalid_access","security_error"].includes(info?.name))kind=info.name;
+      }
+    }catch(error){
+      const detail=String(error?.message||"");
+      if(error?.name==="TimeoutError"||error?.name==="AbortError")kind="timeout";
+      else if(/illegal invocation|incompatible receiver/i.test(detail))kind="fetch_binding_error";
+      else if(/certificate|TLS|SSL/i.test(detail))kind="tls_error";
+      else if(/DNS|resolve/i.test(detail))kind="dns_error";
+      else if(/denied|blocked|restricted|disallowed|not allowed/i.test(detail))kind="egress_denied";
+      else if(/connection|network|fetch failed|fetch error/i.test(detail))kind="connection_error";
+      else if(/header|invalid url/i.test(detail))kind="request_error";
+    }
+    if(kind!=="accepted")await env.DB.prepare("DELETE FROM email_flows WHERE token_hash=?").bind(tokenHash).run();
+    await env.DB.prepare("INSERT INTO email_delivery_health(singleton,observed_at,http_status,result_kind) VALUES(1,?,?,?) ON CONFLICT(singleton) DO UPDATE SET observed_at=excluded.observed_at,http_status=excluded.http_status,result_kind=excluded.result_kind")
+      .bind(seconds(),status,kind).run();
   })().catch(()=>{});
   if(ctx?.waitUntil)ctx.waitUntil(deliver);else await deliver;
   return accepted();
@@ -243,7 +264,7 @@ export async function handle(req,env,upstream=fetch,ctx){
     return result({error:"not_found"},404,h);
   }catch{return result({error:"service_unavailable"},503,h);}
 }
-export default {fetch:(req,env,ctx)=>handle(req,env,fetch,ctx),async scheduled(_event,env){
+export default {fetch:(req,env,ctx)=>handle(req,env,(...args)=>globalThis.fetch(...args),ctx),async scheduled(_event,env){
   const now=seconds();
   await env.DB.batch([env.DB.prepare("DELETE FROM sessions WHERE expires_at<=?").bind(now),
     env.DB.prepare("DELETE FROM oauth_flows WHERE expires_at<=?").bind(now)]);

@@ -34,7 +34,7 @@ A previously solved lab remains solved across devices, but the check runs in the
 Email sign-up and sign-in are passwordless. Sign-up reserves the email/username only after the learner clicks a short-lived, one-time link and confirms **Finish signing in** in the same browser. Returning learners can request that link using either identifier. No phone number is stored or accepted as a credential, and no paid SMS plan is required.
 
 1. Choose a Resend **Free** sender project and verify only the dedicated subdomain `notify.terrich.dev` in its domain settings. Add the exact DNS records Resend presents for that subdomain; do not replace the apex MX, SPF, or existing email records. Disable click tracking on this domain so sign-in links are not rewritten or disclosed to a tracking redirect.
-2. Apply D1 migration 0002 with the Wrangler command above before deploying the new Worker. It preserves existing OAuth users, sessions, and progress. Check the migration succeeded and take a D1 Time Travel bookmark before any production schema change.
+2. Apply the email D1 migrations with the Wrangler command above before deploying the new Worker. Migration 0002 preserves existing OAuth users, sessions, and progress; 0003 records only the latest email provider status, not user information. Check the migration succeeded and take a D1 Time Travel bookmark before any production schema change.
 3. Deploy the new Worker with the existing D1 binding, logging disabled, and the existing 03:15 UTC cleanup schedule. Store these values in Cloudflare, without putting them in Git or chat:
    - `RESEND_API_KEY`: a Resend send-only API key restricted to the verified sender domain.
    - `EMAIL_FROM`: `ServerLab <signin@notify.terrich.dev>`.

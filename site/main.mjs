@@ -22,13 +22,18 @@ let persistent=Boolean(storage);
 let account=null, accountSync=false, accountBusy=false, queue=new Map(), syncTimer;
 const attempts=value=>Object.entries(value.records).map(([id,row])=>({id,complete:Boolean(row.completedAt)}));
 const guestProgress=()=>readProgress(storage);
-const matchEmailLink=window.location.hash.match(/^#email=([A-Za-z0-9_-]{43})$/);
-let pendingEmailToken=matchEmailLink?.[1]??null;
-if(matchEmailLink){
+let pendingEmailToken=null;
+function readEmailLink(){
+  const match=window.location.hash.match(/^#email=([A-Za-z0-9_-]{43})$/);
+  if(!match)return;
+  pendingEmailToken=match[1];
   history.replaceState(null,"",window.location.pathname+"#account");
-  by("email-verify").hidden=false;
+  by("email-verify-status").textContent="";
+  by("email-verify").hidden=Boolean(account);
   by("account").scrollIntoView();
 }
+window.addEventListener("hashchange",readEmailLink);
+readEmailLink();
 let emailEnabled=false;
 const providerNames={google:"Google",github:"GitHub",email:"email"};
 let current=available[0], nextSuggested=available[0];
