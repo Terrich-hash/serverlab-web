@@ -17,6 +17,8 @@ download https://raw.githubusercontent.com/copy/v86/3d290f2fcdde31e41a70374fc87f
 cp node_modules/v86/build/{libv86.js,v86.wasm,v86-fallback.wasm} "$assets/"
 cp node_modules/v86/LICENSE "$assets/licenses/v86.txt"
 cp node_modules/@xterm/xterm/{lib/xterm.js,css/xterm.css} "$assets/"
+cp node_modules/@xterm/addon-fit/lib/addon-fit.js "$assets/"
+cp node_modules/@xterm/addon-fit/LICENSE "$assets/licenses/xterm-addon-fit.txt"
 cp node_modules/@xterm/xterm/LICENSE "$assets/licenses/xterm.txt"
 cp "$(go env GOROOT)/LICENSE" "$assets/licenses/go.txt"
 cp guest/start.sh "$assets/"

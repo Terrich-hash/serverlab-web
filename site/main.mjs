@@ -48,18 +48,84 @@ const selectedLab=findIncident(params.get("incident"));
 let current=selectedLab?.live?selectedLab:available[0], nextSuggested=available[0];
 let vm, unwire, ready=false, active=false, timeout, generation=0;
 let verifyUntil=0, serialLine="";
-const Terminal=globalThis.Terminal;
-const xterm=Terminal&&by("terminal") ? new Terminal({
-  cols:Math.max(26,Math.min(88,Math.floor((by("terminal").clientWidth-22)/8))),
-  rows:15,fontSize:13,scrollback:500,cursorBlink:true,
+const Terminal=globalThis.Terminal, FitAddon=globalThis.FitAddon?.FitAddon;
+const terminalElement=by("terminal");
+const xterm=Terminal&&terminalElement ? new Terminal({
+  cols:80,rows:24,fontSize:13,scrollback:800,cursorBlink:true,
   theme:{background:"#0d1210",foreground:"#e3f1e0"},
 }) : null;
-
 if(xterm){
-  xterm.open(by("terminal"));
+  const fit=FitAddon?new FitAddon():null;
+  if(fit)xterm.loadAddon(fit);
+  xterm.open(terminalElement);
+  let scheduledFit;
+  const scheduleFit=()=>{
+    if(scheduledFit!==undefined)return;
+    scheduledFit=requestAnimationFrame(()=>{
+      scheduledFit=undefined;
+      if(!terminalElement.clientWidth||!terminalElement.clientHeight)return;
+      if(fit)fit.fit();
+      else{
+        const cols=Math.max(2,Math.floor((terminalElement.clientWidth-16)/8));
+        const rows=Math.max(1,Math.floor(terminalElement.clientHeight/15));
+        if(cols!==xterm.cols||rows!==xterm.rows)xterm.resize(cols,rows);
+      }
+    });
+  };
+  const observer=new ResizeObserver(scheduleFit);
+  observer.observe(terminalElement);
+  document.fonts?.ready.then(scheduleFit);
+  scheduleFit();
   xterm.writeln("Choose an incident, then boot its Linux guest.");
   xterm.onData(value=>{if(ready) vm?.serial0_send(value);});
-  window.addEventListener("resize",()=>xterm.resize(Math.max(26,Math.min(88,Math.floor((by("terminal").clientWidth-22)/8))),15));
+  bindTerminalExpansion(scheduleFit);
+}
+
+function bindTerminalExpansion(scheduleFit){
+  const panel=by("terminal-panel"), control=by("terminal-expand");
+  const temporarilyInert=new Set();
+  const expanded=()=>document.fullscreenElement===panel||panel.hasAttribute("data-expanded");
+  const update=()=>{
+    const open=expanded();
+    control.setAttribute("aria-pressed",String(open));
+    control.textContent=open?"Exit full screen":"Full screen";
+    scheduleFit();
+  };
+  function overlay(open){
+    panel.toggleAttribute("data-expanded",open);
+    document.body.classList.toggle("terminal-view-open",open);
+    if(open){
+      for(let node=panel;node!==document.body;node=node.parentElement){
+        for(const other of node.parentElement.children){
+          if(other===node||other.inert)continue;
+          other.inert=true;temporarilyInert.add(other);
+        }
+      }
+    }else{
+      for(const other of temporarilyInert)other.inert=false;
+      temporarilyInert.clear();
+    }
+    update();
+    control.focus({preventScroll:true});
+  }
+  control.addEventListener("click",async()=>{
+    if(panel.hasAttribute("data-expanded")){overlay(false);return;}
+    if(document.fullscreenElement===panel){
+      await document.exitFullscreen().catch(()=>{});
+      return;
+    }
+    if(document.fullscreenEnabled&&typeof panel.requestFullscreen==="function"){
+      try{await panel.requestFullscreen();return;}catch{}
+    }
+    overlay(true);
+  });
+  document.addEventListener("fullscreenchange",update);
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&panel.hasAttribute("data-expanded")){
+      event.preventDefault();overlay(false);
+    }
+  },true);
+  window.addEventListener("pagehide",()=>{if(panel.hasAttribute("data-expanded"))overlay(false);});
 }
 if(page==="incidents"){
   const select=by("track-filter");

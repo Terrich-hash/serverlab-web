@@ -6,11 +6,12 @@
 <meta name="description" content="Boot an isolated Linux guest and solve the selected incident.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Linux Workbench | ServerLab</title>
-<link rel="stylesheet" href="./style.css?v=celebration-2">
+<link rel="stylesheet" href="./style.css?v=terminal-fit-1">
 <link rel="stylesheet" href="./assets/xterm.css">
 <script defer src="./assets/xterm.js"></script>
+<script defer src="./assets/addon-fit.js"></script>
 <script defer src="./assets/libv86.js"></script>
-<script type="module" src="./main.mjs?v=celebration-2"></script>
+<script type="module" src="./main.mjs?v=terminal-fit-1"></script>
 </head>
 <body data-page="workbench">
 <a class="skip" href="#main">Skip to main content</a>
@@ -43,9 +44,12 @@
         <button id="retry-sync" class="secondary compact" type="button" hidden>Retry sync</button>
         <p class="caption" id="message" role="status">A desktop browser works best. The first boot downloads the Linux image.</p>
       </section>
-      <section class="console" aria-label="Live Linux terminal">
-        <header><span class="lights" aria-hidden="true">● ● ●</span><span>serverlab / real guest shell</span></header>
-        <div id="terminal"></div>
+      <section class="console" id="terminal-panel" aria-label="Live Linux terminal">
+        <header>
+          <span class="terminal-label"><span class="lights" aria-hidden="true">● ● ●</span><span>serverlab / real guest shell</span></span>
+          <button class="secondary compact" id="terminal-expand" type="button" aria-pressed="false" aria-controls="terminal-panel">Full screen</button>
+        </header>
+        <div class="terminal-frame"><div id="terminal"></div></div>
         <p class="caption">The guest has no external network access. Resetting or leaving this page discards the guest’s changes, not your saved progress.</p>
       </section>
     </div>

@@ -42,3 +42,10 @@ test("verified incidents point directly to their own badge and distinguish repla
   assert.match(page("lab.html"),/<dialog id="repair-completion"[^>]+aria-labelledby="repair-celebration-title"/);
   assert.match(page("lab.html"),/id="repair-badge-link"/);
 });
+
+test("only the workbench includes the fitted terminal and its full-screen control",()=>{
+  assert.match(page("lab.html"),/assets\/addon-fit\.js/);
+  assert.match(page("lab.html"),/id="terminal-expand"[^>]*aria-pressed="false"[^>]*>Full screen/);
+  assert.match(page("lab.html"),/class="terminal-frame"><div id="terminal"><\/div>/);
+  assert.doesNotMatch(page("index.html"),/addon-fit\.js|terminal-expand/);
+});
