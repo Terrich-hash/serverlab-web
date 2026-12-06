@@ -2,9 +2,17 @@ export const prompt = "~% ";
 export const ready = "SERVERLAB_READY";
 export const failed = "SERVERLAB_START_FAILED";
 const allowedScenarios = new Set(["wrong-upstream", "inventory-down", "disk-full", "stock-permissions"]);
-function bootCommand(scenario) {
+function requireScenario(scenario) {
   if(!allowedScenarios.has(scenario)) throw new Error("Unknown lab scenario");
+}
+function bootCommand(scenario) {
+  requireScenario(scenario);
   return `if [ -r /mnt/start.sh ]; then exec /bin/sh /mnt/start.sh ${scenario}; else printf '\\nSERVERLAB_START_FAILED\\n'; fi\n`;
+}
+
+export function repairCheckCommand(scenario) {
+  requireScenario(scenario);
+  return `SERVERLAB_SCENARIO=${scenario} /root/serverlab/labctl check\n`;
 }
 
 export function emulatorOptions(assets) {

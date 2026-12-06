@@ -138,16 +138,24 @@ func gateway(needsSpool bool) {
 	log.Fatal((&http.Server{Addr: gatewayAddress, Handler: handler, ReadHeaderTimeout: 3 * time.Second}).ListenAndServe())
 }
 
+func failProbe(err error, verify bool) {
+	log.Print(err)
+	if verify {
+		fmt.Fprintln(os.Stderr, "NOT RECOVERED")
+	}
+	os.Exit(1)
+}
+
 func probe(verify bool) {
 	client := &http.Client{Timeout: 3 * time.Second}
 	res, err := client.Get("http://" + gatewayAddress + "/health")
 	if err != nil {
-		log.Fatal(err)
+		failProbe(err, verify)
 	}
 	defer res.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(res.Body, 4096))
 	if err != nil {
-		log.Fatal(err)
+		failProbe(err, verify)
 	}
 	fmt.Printf("HTTP %d\n%s", res.StatusCode, body)
 	if verify {

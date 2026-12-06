@@ -1,4 +1,4 @@
-import {emulatorOptions,wireBoot} from "./guest.mjs?v=linux-4";
+import {emulatorOptions,wireBoot,repairCheckCommand} from "./guest.mjs?v=linux-4-check-1";
 import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs?v=linux-4";
 import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs?v=linux-4";
 import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=linux-4";
@@ -47,7 +47,7 @@ const providerNames={google:"Google",github:"GitHub",email:"email"};
 const selectedLab=findIncident(params.get("incident"));
 let current=selectedLab?.live?selectedLab:available[0], nextSuggested=available[0];
 let vm, unwire, ready=false, active=false, timeout, generation=0;
-let verifyUntil=0, serialLine="";
+let verifyTimer, serialLine="";
 const Terminal=globalThis.Terminal, FitAddon=globalThis.FitAddon?.FitAddon;
 const terminalElement=by("terminal");
 const xterm=Terminal&&terminalElement ? new Terminal({
@@ -472,7 +472,7 @@ window.addEventListener("online",()=>{if(queue.size)flushProgress();});
 function renderButtons() {
   by("boot").disabled=active||accountLoading;
   by("reset").disabled=!active;
-  by("grade").disabled=!ready;
+  by("grade").disabled=!ready||verifyTimer!==undefined;
 }
 function briefing(){
   document.title=current.title+" | ServerLab";
@@ -490,9 +490,14 @@ async function close(){
   ++generation;
   clearTimeout(timeout);
   unwire?.();
-  const old=vm; vm=undefined; ready=false; active=false; verifyUntil=0; serialLine="";
-  renderButtons();
+  const old=vm; vm=undefined; ready=false; active=false; serialLine="";
+  finishVerification();
   if(old) await old.destroy();
+}
+function finishVerification(){
+  clearTimeout(verifyTimer);
+  verifyTimer=undefined;
+  renderButtons();
 }
 function celebrateRepair(earned){
   const dialog=by("repair-completion");
@@ -510,8 +515,8 @@ function serial(character){
   xterm.write(character);
   if(character==="\r")return;
   if(character!=="\n"){serialLine=(serialLine+character).slice(-140);return;}
-  if(Date.now()<=verifyUntil&&serialLine.trim()==="REPAIR VERIFIED"){
-    verifyUntil=0;
+  if(verifyTimer!==undefined&&serialLine.trim()==="REPAIR VERIFIED"){
+    finishVerification();
     const newlyEarned=!progress.records[current.id]?.completedAt;
     writeProgress(true);
     status("Repair verified");
@@ -520,8 +525,8 @@ function serial(character){
     by("reward-jump").textContent=newlyEarned?"Badge unlocked · view badges ↗":"View your badge ↗";
     note(newlyEarned?"HTTP 200 received. Your badge is ready to download.":"HTTP 200 received. Your badge is already saved.");
     celebrateRepair(newlyEarned);
-  }else if(Date.now()<=verifyUntil&&serialLine.trim()==="NOT RECOVERED"){
-    verifyUntil=0;
+  }else if(verifyTimer!==undefined&&serialLine.trim()==="NOT RECOVERED"){
+    finishVerification();
     note("Not recovered yet. Use the terminal output to keep investigating.");
   }
   serialLine="";
@@ -536,7 +541,7 @@ async function boot(){
   status("Downloading assets"); note("Booting your private browser guest. Keep this tab open.");
   try{
     const [labctl,start]=await Promise.all(["labctl","start.sh"].map(async name=>{
-      const r=await fetch(dir+name+"?v=linux-4"); if(!r.ok) throw new Error();
+      const r=await fetch(dir+name+"?v=linux-4-check-1"); if(!r.ok) throw new Error();
       return new Uint8Array(await r.arrayBuffer());
     }));
     if(key!==generation)return;
@@ -565,10 +570,14 @@ on("reset","click",async()=>{
   await close(); await boot();
 });
 on("grade","click",()=>{
-  if(!ready)return;
-  verifyUntil=Date.now()+12000;
+  if(!ready||verifyTimer!==undefined)return;
+  verifyTimer=setTimeout(()=>{
+    finishVerification();
+    note("No result from the guest. Return to the shell prompt, then choose Verify repair again.");
+  },12000);
+  renderButtons();
   note("Checking the actual HTTP response from the Linux guest…");
-  vm?.serial0_send("./labctl check\n"); xterm?.focus();
+  vm?.serial0_send(repairCheckCommand(current.id)); xterm?.focus();
 });
 on("clear-progress","click",()=>{
   if(account){
