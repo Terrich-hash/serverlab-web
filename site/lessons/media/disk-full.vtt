@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.417
+The gateway returns five oh seven. Check the spool mount
+specifically, not only the guest overall.
+
+00:00:06.417 --> 00:00:13.583
+Use D U to identify what filled the mount. This lab has a disposable
+debug log; avoid unrelated files.
+
+00:00:13.583 --> 00:00:20.500
+After freeing space, check the mount again and verify the original
+request. You do not need to restart the service.

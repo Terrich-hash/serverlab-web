@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.333
+A running process is not the same as a healthy service. Check the
+process, the port, and the response separately.
+
+00:00:07.333 --> 00:00:16.417
+For disk and permission issues, measure first. Use D F for
+filesystem capacity, D U for file usage, and L S for ownership.
+
+00:00:16.417 --> 00:00:22.167
+Make one small change, then rerun the same check. That is how you
+know your repair worked.

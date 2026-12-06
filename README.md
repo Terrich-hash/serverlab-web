@@ -42,3 +42,9 @@ After the verified repair check, **Badges** unlocks a shareable PNG and a copyab
 1. Open a submitted issue, review the stated incidents, and reject spam or private details.
 2. Apply **exactly one** moderator label: `leaderboard-1`, `leaderboard-2`, `leaderboard-3`, `leaderboard-4`, or `leaderboard-5`. That label caps the displayed score even if the issue author later changes their text. Remove the label or close the issue to pull it off the board.
 3. If you add more live labs, add corresponding numbered labels. The public frontend reads open labeled issues directly from GitHub and scans up to the 100 most recently updated entries per score. Submissions are self-reported; moderation is not identity or credential verification.
+
+## Learn library
+
+Learn has seven foundation tracks and a guide for every live lab. Each includes written explanations, a short AI-assisted video with synthetic narration, English captions, and a transcript. The printable handbook is generated from the same lesson data. The help drawer always offers built-in hints; compatible desktop Chrome devices may opt into an on-device AI model. It does not read the terminal, run commands, or send questions to a ServerLab backend.
+
+Edit `site/lessons/library.json`, then run `node scripts/render-handbook.mjs`. To rebuild the committed media, run `python3 scripts/render-lessons.py` with Pillow, DejaVu fonts, and FFmpeg with Flite, libx264 and AAC support. Normal Pages builds serve the committed videos without a video-generation service or API key.

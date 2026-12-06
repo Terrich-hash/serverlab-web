@@ -1,0 +1,14 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.917
+The gateway returns five oh two. Start by reproducing the error and
+reading the gateway log.
+
+00:00:05.917 --> 00:00:13.833
+Compare the configured upstream with the ports that are listening. A
+healthy app on a different port can still look down from the
+gateway.
+
+00:00:13.833 --> 00:00:20.250
+After a targeted change, reload the gateway and probe again. Use
+Verify repair to check your work.

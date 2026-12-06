@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.167
+A Kubernetes Deployment manages replicas, but a running Pod is not
+always ready for traffic.
+
+00:00:06.167 --> 00:00:13.833
+Check the Pod conditions and events, then read the application logs.
+Readiness tells you when the app can accept requests.
+
+00:00:13.833 --> 00:00:22.167
+If the Pods are ready, check the Service selector and its endpoint
+slices. The executable Kubernetes labs are still planned.

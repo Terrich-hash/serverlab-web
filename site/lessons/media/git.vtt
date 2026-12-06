@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.167
+A Git branch points to a commit. Use Git status and the commit graph
+to understand where you are.
+
+00:00:06.167 --> 00:00:12.833
+When a merge stops, compare the two versions. Stage the combined fix
+only after checking what changed.
+
+00:00:12.833 --> 00:00:19.917
+A merge can keep both parent commits. For a mistaken shared commit,
+prefer a revert over rewriting history.

@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.167
+A Docker image is a packaged template. A container is an instance of
+that image.
+
+00:00:05.167 --> 00:00:12.917
+Start troubleshooting with the container state and logs. Then check
+whether the host port maps to the port the app actually listens on.
+
+00:00:12.917 --> 00:00:20.917
+Store durable data in a volume, and describe repeatable settings in
+Compose. This is a lesson, not a live Docker lab.

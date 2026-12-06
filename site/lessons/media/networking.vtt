@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.750
+Start with the name. DNS can succeed even when the destination port
+is unreachable.
+
+00:00:05.750 --> 00:00:14.333
+Check the TCP listener, and then inspect the HTTP response. A
+gateway error is not the same as a DNS failure.
+
+00:00:14.333 --> 00:00:22.500
+For HTTPS, check TLS separately. Keep certificate verification
+enabled and work from the first layer that fails.

@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.917
+A gateway responds, but its upstream is missing. Read its target
+configuration before making a change.
+
+00:00:06.917 --> 00:00:12.833
+Compare the target port with the listening sockets and check the
+process list. These are separate clues.
+
+00:00:12.833 --> 00:00:19.833
+Restore the missing worker, then repeat the same request. A
+successful response confirms recovery.

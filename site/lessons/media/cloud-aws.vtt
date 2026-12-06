@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.250
+Trace an AWS application request from DNS through the load balancer,
+target group, and application.
+
+00:00:07.250 --> 00:00:15.667
+Check target health and the app port before changing access.
+Security groups govern network traffic. IAM governs AWS permissions.
+
+00:00:15.667 --> 00:00:23.500
+Practice by drawing the request path or using the browser proxy lab.
+You do not need to provision any AWS resources.

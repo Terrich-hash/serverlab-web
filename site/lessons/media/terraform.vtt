@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.417
+Terraform compares the configuration, state, and provider
+observations to propose changes.
+
+00:00:06.417 --> 00:00:14.667
+Validate the configuration, then read the plan. Check which
+resources will change, and stop at any unexpected replacement.
+
+00:00:14.667 --> 00:00:23.083
+For practice, use the built in Terraform data resource in a scratch
+directory. No cloud account is required for that exercise.

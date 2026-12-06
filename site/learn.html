@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Short DevOps videos, written lessons, and browser labs for Linux, Docker, Git, Kubernetes, Terraform, Cloud and AWS, and Networking.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Learn DevOps | ServerLab</title>
+<link rel="stylesheet" href="./style.css?v=git-1">
+<link rel="stylesheet" href="./learning.css?v=learn-1">
+<script type="module" src="./learn-ui.mjs?v=learn-1"></script>
+</head>
+<body data-page="learn">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="mast">
+  <a class="brand" href="./" aria-label="ServerLab dashboard">SERVERLAB <span> / PRACTICE</span></a>
+  <nav aria-label="Main navigation">
+    <a href="./">Dashboard</a>
+    <a href="./incidents.html">Incidents</a>
+    <a href="./learn.html" aria-current="page">Learn</a>
+    <a href="./roadmap.html">Roadmap</a>
+    <a href="./badges.html">Badges</a>
+    <a href="./leaderboard.html">Leaderboard</a>
+    <a href="./feedback.html">Feedback</a>
+    <a href="./account.html">Account</a>
+  </nav>
+  <span class="pill mast-pill">Real browser Linux</span>
+</header>
+<main id="main" tabindex="-1">
+<section class="learn-intro" aria-labelledby="learn-title">
+  <p class="kicker">THE LEARNING LIBRARY</p>
+  <h1 id="learn-title">Learn by fixing things.</h1>
+  <p class="muted">Read the guide, watch a short AI-assisted explainer, then try the matching incident. All videos include captions and a transcript.</p>
+  <p><a href="./handbook.html">Read the full handbook ↗</a></p>
+  <button id="help-toggle" class="secondary help-toggle" type="button" aria-controls="lesson-help" aria-expanded="false" disabled>Help &amp; AI</button>
+</section>
+<div id="learn-library" class="learn-layout">
+  <aside class="learn-index" aria-label="Lesson navigation">
+    <h2>Foundations</h2><nav id="learn-tracks" aria-label="Foundation tracks"></nav>
+    <h2>Incident guides</h2><nav id="learn-incidents" aria-label="Incident guides"></nav>
+  </aside>
+  <article class="learn-lesson" aria-labelledby="lesson-title">
+    <p id="lesson-track" class="kicker">FOUNDATIONS</p>
+    <h2 id="lesson-title" tabindex="-1">Loading lessons…</h2>
+    <p id="lesson-summary" class="muted" role="status"></p>
+    <figure id="lesson-media" class="lesson-media" hidden>
+      <video id="lesson-video" controls preload="none" playsinline><track id="lesson-captions" kind="captions" srclang="en" label="English"></video>
+      <figcaption class="lesson-meta">AI-assisted script · synthetic narration · English captions</figcaption>
+      <details id="lesson-transcript" class="lesson-transcript"><summary>Read transcript</summary><div id="lesson-transcript-body"></div></details>
+    </figure>
+    <div id="lesson-detail"></div>
+    <section class="learn-next" aria-labelledby="learn-next-title"><h3 id="learn-next-title">Practice next</h3>
+      <div id="learn-labs"></div><p id="learn-no-labs" class="muted" hidden>Written and video lesson only. There isn’t a dedicated playable lab for this track yet.</p>
+    </section>
+  </article>
+</div>
+<noscript><p>Enable JavaScript to browse the learning library. <a href="./incidents.html">Open the lab catalog</a>.</p></noscript>
+</main>
+<aside id="lesson-help" class="help-drawer" aria-labelledby="help-title" hidden>
+  <header><div><p class="kicker">SERVERLAB / COACH</p><h2 id="help-title">Lab help</h2></div><button type="button" id="help-close" class="secondary" aria-label="Close help">Close</button></header>
+  <p id="help-mode" role="status" class="help-note">Loading help…</p>
+  <div id="help-quick" class="help-quick" aria-label="Built-in hints"></div>
+  <p><a id="help-guide" href="./learn.html">Open the lesson and video ↗</a></p>
+  <button type="button" id="help-enable" class="secondary" hidden>Enable on-device AI</button>
+  <form id="help-form" class="help-form" hidden>
+    <label for="help-question">Ask about this lesson</label>
+    <input id="help-question" type="text" maxlength="500" required autocomplete="off" placeholder="What should I check first?">
+    <button id="help-ask" type="submit">Ask</button>
+  </form>
+  <div id="help-answer" class="help-answer" aria-live="polite"></div>
+  <p class="help-note">Help doesn’t read your terminal or run commands. AI answers can be wrong; compare them with the guide.</p>
+</aside>
+<footer class="foot"><a href="./">ServerLab dashboard</a> · <a href="./privacy.html">Privacy</a></footer>
+</body>
+</html>
