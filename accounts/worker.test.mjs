@@ -96,12 +96,14 @@ test("private sessions enforce CORS, account ownership, idempotency and cascade 
   assert.equal((await update(env,a,[{id:"wrong-upstream",complete:true}])).status,200);
   const replay=await (await update(env,a,[{id:"wrong-upstream",complete:false}])).json();
   assert.ok(replay.progress.records["wrong-upstream"].completedAt);
-  const fourth=await update(env,a,[{id:"stock-permissions",complete:true}]);
+  const fourth=await update(env,a,[{id:"stock-permissions",complete:true},{id:"merge-conflict",complete:true}]);
   assert.equal(fourth.status,200);
   assert.ok((await fourth.json()).progress.records["stock-permissions"].completedAt);
   const a2=await signIn(env,"google","101");
   assert.ok(a2.progress.records["wrong-upstream"].completedAt);
   assert.ok(a2.progress.records["stock-permissions"].completedAt);
+  assert.ok(a2.progress.records["merge-conflict"].completedAt);
+  assert.equal((await update(env,a,[{id:"safe-revert",complete:true}])).status,400);
   const b2=await signIn(env,"github",101);
   assert.deepEqual(b2.progress.records,{});
   assert.equal((await handle(request("/v1/logout",{method:"POST",cookie:b2.cookie,id:b2.account.id}),env)).status,200);

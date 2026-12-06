@@ -29,9 +29,9 @@ export function badgeUrl(incidentId){
   return "./badges.html?"+new URLSearchParams({incident:incidentId})+"#"+encodeURIComponent(badgeElementId(incidentId));
 }
 
-export function completedRepairCopy(title,earned){
+export function completedRepairCopy(title,earned,track){
   return {
-    summary:title+" is repaired. The service check passed.",
+    summary:track==="git"?"Merge complete. Both fixes and both branch histories are intact.":title+" is repaired. The service check passed.",
     badge:earned?"Badge unlocked":"Badge already earned",
     detail:earned?"Your practice badge is ready to personalize and download.":"Your existing badge is available to download again.",
   };

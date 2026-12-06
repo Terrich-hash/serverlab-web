@@ -12,7 +12,7 @@ function issue(login,score,incidents,number=1){
     html_url:"https://elsewhere.test/untrusted",
   };
 }
-const labs=["wrong-upstream","inventory-down","disk-full","stock-permissions"];
+const labs=["wrong-upstream","inventory-down","disk-full","stock-permissions","merge-conflict"];
 
 test("only repaired incidents yield a badge with a downloadable design and caption",()=>{
   const badges=unlockedBadges(prog);
@@ -46,6 +46,13 @@ test("the fourth repair earns its own badge and can be moderated as a 4/4 score"
   assert.equal(parseEntry(issue("fourth-learner",4,labs.slice(0,3))),null);
 });
 
+test("the Git lab earns a badge and counts in a moderated 5/5",()=>{
+  const git={records:{"merge-conflict":{completedAt:now}}};
+  assert.deepEqual(unlockedBadges(git).map(b=>b.code),["GIT-001"]);
+  assert.equal(parseEntry(issue("git-learner",5,labs)).completed,5);
+  assert.equal(parseEntry(issue("git-learner",5,labs.slice(0,4))),null);
+});
+
 test("submission is opt-in and contains only repaired IDs",()=>{
   assert.equal(submissionUrl({records:{}}),null);
   const link=new URL(submissionUrl(prog));
@@ -76,6 +83,6 @@ test("public fetch queries only moderator score labels and can display an empty 
     assert.equal(u.origin,"https://api.github.com");
     return {ok:true,json:async()=>[]};
   });
-  assert.deepEqual(labels,["leaderboard-1","leaderboard-2","leaderboard-3","leaderboard-4"]);
+  assert.deepEqual(labels,["leaderboard-1","leaderboard-2","leaderboard-3","leaderboard-4","leaderboard-5"]);
   assert.deepEqual(data,{rows:[],truncated:false});
 });

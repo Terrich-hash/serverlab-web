@@ -6,8 +6,8 @@
 <meta name="description" content="See what you’ve repaired and pick up your next ServerLab incident.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://accounts.terrich.dev; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Your DevOps lab. | ServerLab</title>
-<link rel="stylesheet" href="./style.css?v=celebration-2">
-<script type="module" src="./main.mjs?v=linux-4-check-1"></script>
+<link rel="stylesheet" href="./style.css?v=git-1">
+<script type="module" src="./main.mjs?v=git-1"></script>
 </head>
 <body data-page="dashboard">
 <a class="skip" href="#main">Skip to main content</a>
@@ -32,8 +32,8 @@
     <div class="dashboard-grid">
       <article class="panel progress-card">
         <p class="kicker">YOUR PROGRESS</p>
-        <h2 id="progress-title">0 of 4 repaired</h2>
-        <progress id="progress-bar" aria-labelledby="progress-title" max="4" value="0">0 of 4</progress>
+        <h2 id="progress-title">0 of 5 repaired</h2>
+        <progress id="progress-bar" aria-labelledby="progress-title" max="5" value="0">0 of 5</progress>
         <p class="muted" id="progress-detail">No incidents started yet. Progress is saved in this browser.</p>
         <button id="clear-progress" class="secondary compact" type="button" disabled>Clear progress</button>
         <p id="sync-status" class="muted" role="status"></p>
@@ -46,9 +46,9 @@
       </article>
     </div>
     <div aria-label="Lab statistics" class="metrics">
-      <div><strong id="live-metric">4</strong><span>Live labs</span></div>
+      <div><strong id="live-metric">5</strong><span>Live labs</span></div>
       <div><strong id="complete-metric">0</strong><span>Repairs verified</span></div>
-      <div><strong id="planned-metric">8</strong><span>Planned incidents</span></div>
+      <div><strong id="planned-metric">7</strong><span>Planned incidents</span></div>
       <div><strong id="tracks-metric">5</strong><span>Tracks</span></div>
     </div>
   </section>

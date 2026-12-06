@@ -1,13 +1,13 @@
-import {emulatorOptions,wireBoot,repairCheckCommand} from "./guest.mjs?v=linux-4-check-1";
-import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs?v=linux-4";
-import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs?v=linux-4";
-import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=linux-4";
+import {emulatorOptions,wireBoot,guestFiles,repairCheckCommand} from "./guest.mjs?v=git-1";
+import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs?v=git-1";
+import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs?v=git-1";
+import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=git-1";
 import {accountRequest} from "./accounts.mjs";
-import {launchUrl,legacyDestination,badgeElementId,badgeUrl,completedRepairCopy} from "./routes.mjs?v=celebration-2";
+import {launchUrl,legacyDestination,badgeElementId,badgeUrl,completedRepairCopy} from "./routes.mjs?v=git-1";
 
 const redirectTo=legacyDestination(window.location.href);
 if(redirectTo)window.location.replace(redirectTo);
-import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs?v=linux-4";
+import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs?v=git-1";
 
 const by = id => document.getElementById(id);
 const page = document.body.dataset.page;
@@ -501,7 +501,7 @@ function finishVerification(){
 }
 function celebrateRepair(earned){
   const dialog=by("repair-completion");
-  const copy=completedRepairCopy(current.title,earned);
+  const copy=completedRepairCopy(current.title,earned,current.track);
   by("repair-celebration-summary").textContent=copy.summary;
   by("repair-badge-state").textContent=copy.badge;
   by("repair-badge-detail").textContent=copy.detail;
@@ -523,7 +523,8 @@ function serial(character){
     by("reward-jump").hidden=false;
     by("reward-jump").href=badgeUrl(current.id);
     by("reward-jump").textContent=newlyEarned?"Badge unlocked · view badges ↗":"View your badge ↗";
-    note(newlyEarned?"HTTP 200 received. Your badge is ready to download.":"HTTP 200 received. Your badge is already saved.");
+    const result=current.track==="git"?"Merge verified.":"HTTP 200 received.";
+    note(result+(newlyEarned?" Your badge is ready to download.":" Your badge is already saved."));
     celebrateRepair(newlyEarned);
   }else if(verifyTimer!==undefined&&serialLine.trim()==="NOT RECOVERED"){
     finishVerification();
@@ -540,18 +541,18 @@ async function boot(){
   active=true; ready=false; renderButtons(); xterm.reset();
   status("Downloading assets"); note("Booting your private browser guest. Keep this tab open.");
   try{
-    const [labctl,start]=await Promise.all(["labctl","start.sh"].map(async name=>{
-      const r=await fetch(dir+name+"?v=linux-4-check-1"); if(!r.ok) throw new Error();
-      return new Uint8Array(await r.arrayBuffer());
-    }));
+    const programs=Object.fromEntries(await Promise.all(guestFiles(current.id).map(async name=>{
+      const r=await fetch(dir+name+"?v=git-1"); if(!r.ok) throw new Error();
+      return [name,new Uint8Array(await r.arrayBuffer())];
+    })));
     if(key!==generation)return;
     vm=new globalThis.V86(emulatorOptions(dir));
     status("Booting Linux");
-    unwire=wireBoot(vm,{labctl,start},serial,event=>{
+    unwire=wireBoot(vm,programs,serial,event=>{
       if(key!==generation)return;
       if(event==="ready"){
         clearTimeout(timeout); ready=true; renderButtons(); writeProgress();
-        status("Linux running"); note("Run ./labctl probe to reproduce the incident, then check the logs."); xterm.focus();
+        status("Linux running"); note(current.track==="git"?"Run git status to inspect the interrupted merge.":"Run ./labctl probe to reproduce the incident, then check the logs."); xterm.focus();
       }else{
         status("Boot did not finish"); note("Reset the guest and try again.");
       }
@@ -576,7 +577,7 @@ on("grade","click",()=>{
     note("No result from the guest. Return to the shell prompt, then choose Verify repair again.");
   },12000);
   renderButtons();
-  note("Checking the actual HTTP response from the Linux guest…");
+  note(current.track==="git"?"Checking the merge commit in the Linux guest…":"Checking the actual HTTP response from the Linux guest…");
   vm?.serial0_send(repairCheckCommand(current.id)); xterm?.focus();
 });
 on("clear-progress","click",()=>{

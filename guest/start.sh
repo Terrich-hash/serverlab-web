@@ -1,10 +1,21 @@
 #!/bin/sh
 set -eu
-ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
 mkdir -p /root/serverlab
+cd /root/serverlab
+if [ "${1:-}" = merge-conflict ]; then
+  if ! cp /mnt/git-incident.sh /root/serverlab/git-incident.sh ||
+     ! /bin/sh /root/serverlab/git-incident.sh start; then
+    printf '\nSERVERLAB_START_FAILED\n'
+    exit 1
+  fi
+  cd /root/serverlab/release-repo
+  export PATH="/root/serverlab/tools:$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_PAGER=cat
+  printf '\nSERVERLAB_READY\n'
+  exec /bin/sh -i
+fi
+ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
 cp /mnt/labctl /root/serverlab/labctl
 chmod 0755 /root/serverlab/labctl
-cd /root/serverlab
 : > inventory.log
 gateway_mode=gateway
 export SERVERLAB_SCENARIO="${1:-}"

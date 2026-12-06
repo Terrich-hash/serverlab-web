@@ -21,5 +21,6 @@ cp node_modules/@xterm/addon-fit/lib/addon-fit.js "$assets/"
 cp node_modules/@xterm/addon-fit/LICENSE "$assets/licenses/xterm-addon-fit.txt"
 cp node_modules/@xterm/xterm/LICENSE "$assets/licenses/xterm.txt"
 cp "$(go env GOROOT)/LICENSE" "$assets/licenses/go.txt"
-cp guest/start.sh "$assets/"
+cp guest/{start.sh,git-incident.sh} "$assets/"
+bash scripts/prepare-git.sh
 CGO_ENABLED=0 GOOS=linux GOARCH=386 go build -buildvcs=false -trimpath -ldflags="-s -w" -o "$assets/labctl" guest/main.go

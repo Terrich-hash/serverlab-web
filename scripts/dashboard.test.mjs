@@ -6,9 +6,11 @@ const timestamp="2026-12-05T15:20:00.000Z";
 
 test("catalog shows all 12 entries and filters by availability, track, ID, or title",()=>{
   assert.equal(catalog.length,12);
-  assert.equal(available.length,4);
+  assert.equal(available.length,5);
   assert.deepEqual(matchIncidents({search:" lin-003 ",track:"linux",status:"live"}).map(x=>x.id),["disk-full"]);
   assert.deepEqual(matchIncidents({search:" lin-004 ",track:"linux",status:"live"}).map(x=>x.id),["stock-permissions"]);
+  assert.deepEqual(matchIncidents({track:"git",status:"live"}).map(x=>x.id),["merge-conflict"]);
+  assert.deepEqual(matchIncidents({track:"git",status:"planned"}).map(x=>x.id),["safe-revert"]);
   assert.equal(matchIncidents({track:"kubernetes",status:"planned"}).length,2);
   assert.equal(matchIncidents({track:"terraform",status:"live"}).length,0);
   assert.equal(matchIncidents({search:"load balancing"}).length,1);
