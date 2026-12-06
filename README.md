@@ -45,6 +45,6 @@ After the verified repair check, **Badges** unlocks a shareable PNG and a copyab
 
 ## Learn library
 
-Learn has seven foundation tracks and a guide for every live lab. Each includes written explanations, a short AI-assisted video with synthetic narration, English captions, and a transcript. The printable handbook is generated from the same lesson data. The hints drawer offers lesson-specific guidance without reading the terminal or running commands. No AI chat or backend service is included.
+Learn has seven foundation tracks and a guide for every live lab. Each includes written explanations, a short AI-assisted video with synthetic narration, English captions, a transcript, MP4 playback, and an alternate WebM format. Foundation lessons include essential commands, expected uses, and sandbox notes. The printable handbook is generated from the same lesson data. The hints drawer offers lesson-specific guidance without reading the terminal or running commands. No AI chat or backend service is included.
 
-Edit `site/lessons/library.json`, then run `node scripts/render-handbook.mjs`. To rebuild the committed media, run `python3 scripts/render-lessons.py` with Pillow, DejaVu fonts, and FFmpeg with Flite, libx264 and AAC support. Normal Pages builds serve the committed videos without a video-generation service or API key.
+Edit `site/lessons/library.json`, then run `node scripts/render-handbook.mjs`. To rebuild the committed media, run `python3 scripts/render-lessons.py` with Pillow, DejaVu fonts, and FFmpeg with Flite, libx264, AAC, libvpx-vp9 and Opus support. Normal Pages builds serve the committed videos without a video-generation service or API key.

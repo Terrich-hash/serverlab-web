@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Learn DevOps | ServerLab</title>
 <link rel="stylesheet" href="./style.css?v=git-1">
-<link rel="stylesheet" href="./learning.css?v=learn-2">
-<script type="module" src="./learn-ui.mjs?v=learn-2"></script>
+<link rel="stylesheet" href="./learning.css?v=learn-3">
+<script type="module" src="./learn-ui.mjs?v=learn-3"></script>
 </head>
 <body data-page="learn">
 <a class="skip" href="#main">Skip to main content</a>
@@ -45,10 +45,20 @@
     <p id="lesson-summary" class="muted" role="status"></p>
     <figure id="lesson-media" class="lesson-media" hidden>
       <video id="lesson-video" controls preload="none" playsinline><track id="lesson-captions" kind="captions" srclang="en" label="English"></video>
+      <div class="video-actions" aria-label="Video playback options">
+        <button id="lesson-play" type="button">Play video</button>
+        <button id="lesson-format" type="button" class="secondary">Try WebM</button>
+        <a id="lesson-direct" target="_blank" rel="noopener">Open MP4 directly ↗</a>
+      </div>
+      <p id="lesson-video-status" class="lesson-meta" role="status"></p>
       <figcaption class="lesson-meta">AI-assisted script · synthetic narration · English captions</figcaption>
       <details id="lesson-transcript" class="lesson-transcript"><summary>Read transcript</summary><div id="lesson-transcript-body"></div></details>
     </figure>
     <div id="lesson-detail"></div>
+    <section id="lesson-commands" class="learn-commands" aria-labelledby="command-title" hidden>
+      <p class="kicker">CLI FIELD GUIDE</p><h3 id="command-title">Essential commands</h3>
+      <p id="command-note" class="muted"></p><div id="command-groups"></div>
+    </section>
     <section class="learn-next" aria-labelledby="learn-next-title"><h3 id="learn-next-title">Practice next</h3>
       <div id="learn-labs"></div><p id="learn-no-labs" class="muted" hidden>Written and video lesson only. There isn’t a dedicated playable lab for this track yet.</p>
     </section>

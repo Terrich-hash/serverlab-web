@@ -36,3 +36,16 @@ test("Learn and the lab show their hints drawer without shipping AI chat",()=>{
   }
   assert.doesNotMatch(read("learn-ui.mjs").toString(),/LanguageModel|\.prompt\(/);
 });
+
+test("every foundation guide and the printable handbook include a practical command reference",()=>{
+  const handbook=read("handbook.html").toString();
+  for(const lesson of lessons.filter(l=>!l.code)){
+    assert.ok(lesson.commands.note.length>20);
+    assert.ok(lesson.commands.groups.length>=3);
+    assert.ok(lesson.commands.groups.flatMap(group=>group.items).length>=12);
+    assert.match(handbook.split('id="'+lesson.id+'"')[1].split("</article>",1)[0],/Essential commands/);
+  }
+  for(const lesson of lessons){
+    assert.equal(read("lessons/media/"+lesson.id+".webm").subarray(0,4).toString("hex"),"1a45dfa3");
+  }
+});

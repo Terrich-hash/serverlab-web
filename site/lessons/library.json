@@ -1,11 +1,620 @@
 [
- {"id":"linux","track":"Linux","title":"Think like a Linux operator","summary":"Processes, logs, disk space, and permissions.","concepts":[["Processes and logs","A process can be running but not ready. Confirm the PID, the listening port, and the application response separately.","ps; netstat -lnt; tail -n 30 inventory.log"],["Disk and permissions","Compare filesystem capacity with file usage. Check numeric owners and groups before changing permissions.","df -h; du -ah spool; ls -ln"],["Verify recovery","Capture the original failure, make one small change, and rerun the same check. Recheck the logs for new errors.","./labctl probe"]],"related":["inventory-down","disk-full","stock-permissions"],"narration":["A running process is not the same as a healthy service. Check the process, the port, and the response separately.","For disk and permission issues, measure first. Use D F for filesystem capacity, D U for file usage, and L S for ownership.","Make one small change, then rerun the same check. That is how you know your repair worked."]},
- {"id":"docker","track":"Docker","title":"From image to running container","summary":"Images, containers, ports, and persistent volumes.","concepts":[["Image vs. container","An image packages a filesystem and startup instructions. A container is a running or stopped instance of that image.","docker images; docker ps -a"],["Inspect the first failure","Check the exit state, recent logs, and port bindings. A host port and a container port are distinct.","docker logs --tail 40 web\ndocker inspect web"],["Volumes and repeatability","Use volumes for data that must survive replacement. Keep build instructions in a Dockerfile and repeatable multi-service settings in Compose.","docker compose config\ndocker compose ps"]],"related":[],"narration":["A Docker image is a packaged template. A container is an instance of that image.","Start troubleshooting with the container state and logs. Then check whether the host port maps to the port the app actually listens on.","Store durable data in a volume, and describe repeatable settings in Compose. This is a lesson, not a live Docker lab."]},
- {"id":"git","track":"Git","title":"Read history before you change it","summary":"Commits, branches, staging, and safe recovery.","concepts":[["Where am I?","A branch points at a commit; HEAD usually points to your current branch. Status tells you whether changes are staged or a merge is in progress.","git status\ngit log --oneline --graph --all"],["Compare before staging","Inspect each version, combine the intended changes, then stage exactly what should enter the next commit.","git diff\ngit diff --staged"],["Preserve shared history","A merge can preserve two parent commits. A revert records a new commit that undoes a previous change without rewriting shared history.","git show -s --format=%P HEAD"]],"related":["merge-conflict"],"narration":["A Git branch points to a commit. Use Git status and the commit graph to understand where you are.","When a merge stops, compare the two versions. Stage the combined fix only after checking what changed.","A merge can keep both parent commits. For a mistaken shared commit, prefer a revert over rewriting history."]},
- {"id":"kubernetes","track":"Kubernetes","title":"Follow a request to a ready Pod","summary":"Deployments, Pods, readiness, and Services.","concepts":[["Workload first","A Deployment manages replicas through ReplicaSets. Inspect desired and available replicas before assuming traffic can reach an app.","kubectl get deploy,pods\nkubectl rollout status deployment/web"],["Running vs. Ready","A Running Pod may not pass its readiness probe. Inspect events and the relevant container logs before changing the probe.","kubectl describe pod POD\nkubectl logs POD --tail=40"],["Services and endpoints","A Service selects Pods by labels. Compare its selector with Pod labels and look at EndpointSlices for usable backends.","kubectl get pods --show-labels\nkubectl get endpointslices"]],"related":[],"narration":["A Kubernetes Deployment manages replicas, but a running Pod is not always ready for traffic.","Check the Pod conditions and events, then read the application logs. Readiness tells you when the app can accept requests.","If the Pods are ready, check the Service selector and its endpoint slices. The executable Kubernetes labs are still planned."]},
- {"id":"terraform","track":"Terraform","title":"Read the plan before you apply","summary":"Configuration, state, validation, and change review.","concepts":[["Know the three inputs","Terraform compares configuration with state and provider observations. Use a disposable directory for practice; don't use production credentials.","terraform fmt -check\nterraform validate"],["Review the plan","A plan is a proposal. Inspect the affected addresses, changes, and replacement reasons. Do not apply a surprising change.","terraform plan"],["Practice without cloud resources","In an empty scratch folder, use the built-in terraform_data resource to practice planning changes without an external provider.","resource \"terraform_data\" \"demo\" {\n  input = \"learn safely\"\n}"]],"related":[],"narration":["Terraform compares the configuration, state, and provider observations to propose changes.","Validate the configuration, then read the plan. Check which resources will change, and stop at any unexpected replacement.","For practice, use the built in Terraform data resource in a scratch directory. No cloud account is required for that exercise."]},
- {"id":"cloud-aws","track":"Cloud & AWS","title":"Trace the cloud request path","summary":"AWS networking, load balancers, health checks, and IAM.","concepts":[["Map the path","Start at DNS, then consider the listener, target group, and application. In AWS, note the region and VPC before looking up resources.","DNS → ALB listener → target group → application"],["Check health and access separately","An unhealthy target may be listening on the wrong port or failing its health path. Security groups control network access; IAM controls AWS API permissions.","Check target health, process ports, and health path."],["Keep practice free","Use a paper architecture or the browser proxy lab. Don't create AWS resources for this lesson. If reviewing a real environment, use read-only access first.","Draw subnets, listeners, targets, and access boundaries."]],"related":["wrong-upstream"],"narration":["Trace an AWS application request from DNS through the load balancer, target group, and application.","Check target health and the app port before changing access. Security groups govern network traffic. IAM governs AWS permissions.","Practice by drawing the request path or using the browser proxy lab. You do not need to provision any AWS resources."]},
- {"id":"networking","track":"Networking","title":"Find the failing hop","summary":"DNS, TCP ports, HTTP status, and TLS.","concepts":[["DNS names and addresses","Name resolution translates a hostname into records. A successful lookup does not prove that a connection or application request works.","nslookup example.com"],["TCP listeners and HTTP","A local listener is evidence that a process bound a port. HTTP status is a different layer: a 502 means a gateway got an invalid upstream response.","ss -lnt  # or netstat -lnt in the lab"],["Check TLS separately","TLS establishes an encrypted, authenticated connection before ordinary HTTP runs. Verify hostname, certificate validity, and chain; don't bypass verification to hide errors.","curl -v https://example.com/"]],"related":["wrong-upstream","inventory-down"],"narration":["Start with the name. DNS can succeed even when the destination port is unreachable.","Check the TCP listener, and then inspect the HTTP response. A gateway error is not the same as a DNS failure.","For HTTPS, check TLS separately. Keep certificate verification enabled and work from the first layer that fails."]},
+ {"id":"linux","track":"Linux","title":"Think like a Linux operator","summary":"Processes, logs, disk space, and permissions.","concepts":[["Processes and logs","A process can be running but not ready. Confirm the PID, the listening port, and the application response separately.","ps; netstat -lnt; tail -n 30 inventory.log"],["Disk and permissions","Compare filesystem capacity with file usage. Check numeric owners and groups before changing permissions.","df -h; du -ah spool; ls -ln"],["Verify recovery","Capture the original failure, make one small change, and rerun the same check. Recheck the logs for new errors.","./labctl probe"]],"related":["inventory-down","disk-full","stock-permissions"],"narration":["A running process is not the same as a healthy service. Check the process, the port, and the response separately.","For disk and permission issues, measure first. Use D F for filesystem capacity, D U for file usage, and L S for ownership.","Make one small change, then rerun the same check. That is how you know your repair worked."],
+  "commands":{
+    "note": "The browser lab uses a minimal Linux guest: use netstat and ./labctl there. systemctl and journalctl are for a separate systemd Linux host. Replace example file names and PIDs before using them.",
+    "groups": [
+      {
+        "title": "Files and text",
+        "items": [
+          [
+            "pwd",
+            "Show your current directory."
+          ],
+          [
+            "ls -la",
+            "Include hidden files, permissions, and ownership."
+          ],
+          [
+            "cd /root/serverlab",
+            "Return to the Linux incident directory."
+          ],
+          [
+            "head -n 20 inventory.log",
+            "Read the first twenty lines."
+          ],
+          [
+            "tail -n 30 inventory.log",
+            "Read the most recent log lines."
+          ],
+          [
+            "grep -in 'error' inventory.log",
+            "Find matching text with line numbers; ignore case."
+          ],
+          [
+            "find . -type f -name '*.log'",
+            "Find log files below the current directory."
+          ],
+          [
+            "cp service.conf service.conf.bak",
+            "Back up an example file before editing; choose a name that doesn’t already exist."
+          ],
+          [
+            "mkdir -p scratch",
+            "Create a practice directory if it does not already exist."
+          ],
+          [
+            "vi service.conf",
+            "Edit a local file; use Escape then :wq to save, or :q! to quit without saving."
+          ]
+        ]
+      },
+      {
+        "title": "Processes, sockets, and logs",
+        "items": [
+          [
+            "ps",
+            "List processes in the guest."
+          ],
+          [
+            "netstat -lnt",
+            "List numeric listening TCP sockets in the guest."
+          ],
+          [
+            "ss -lntp",
+            "On an iproute2 host, list TCP listeners and available process details."
+          ],
+          [
+            "systemctl status nginx",
+            "On a systemd host, inspect a named service."
+          ],
+          [
+            "journalctl -u nginx -n 50 --no-pager",
+            "On a systemd host, read its most recent service logs."
+          ]
+        ]
+      },
+      {
+        "title": "Storage, permissions, and verification",
+        "items": [
+          [
+            "df -h spool",
+            "Check capacity on the filesystem containing spool."
+          ],
+          [
+            "du -ah spool",
+            "Show space used by files and directories in spool."
+          ],
+          [
+            "id",
+            "See your current user ID and groups."
+          ],
+          [
+            "ls -ln /tmp/serverlab-inventory/stock.json",
+            "Inspect the lab snapshot’s numeric owner and group."
+          ],
+          [
+            "chmod g+r FILE",
+            "Grant group read access to a file you own or administer; check current mode first."
+          ],
+          [
+            "./labctl probe",
+            "Repeat the original health request in a Linux incident."
+          ],
+          [
+            "./labctl check",
+            "Run the Linux incident’s verification from its directory."
+          ]
+        ]
+      }
+    ]
+  }},
+ {"id":"docker","track":"Docker","title":"From image to running container","summary":"Images, containers, ports, and persistent volumes.","concepts":[["Image vs. container","An image packages a filesystem and startup instructions. A container is a running or stopped instance of that image.","docker images; docker ps -a"],["Inspect the first failure","Check the exit state, recent logs, and port bindings. A host port and a container port are distinct.","docker logs --tail 40 web\ndocker inspect web"],["Volumes and repeatability","Use volumes for data that must survive replacement. Keep build instructions in a Dockerfile and repeatable multi-service settings in Compose.","docker compose config\ndocker compose ps"]],"related":[],"narration":["A Docker image is a packaged template. A container is an instance of that image.","Start troubleshooting with the container state and logs. Then check whether the host port maps to the port the app actually listens on.","Store durable data in a volume, and describe repeatable settings in Compose. This is a lesson, not a live Docker lab."],
+  "commands":{
+    "note": "Use a local Docker installation and a disposable project; Docker isn’t installed inside these browser labs. Examples assume a web app on container port 8000 and a Compose service named web.",
+    "groups": [
+      {
+        "title": "Images and containers",
+        "items": [
+          [
+            "docker version",
+            "Check that the client and Docker daemon are reachable."
+          ],
+          [
+            "docker build -t web:dev .",
+            "Build an image from the current Dockerfile."
+          ],
+          [
+            "docker image ls",
+            "List local images and tags."
+          ],
+          [
+            "docker run --name web -d -p 127.0.0.1:8080:8000 web:dev",
+            "Run the image and expose its app only on local port 8080."
+          ],
+          [
+            "docker ps -a",
+            "List running and stopped containers."
+          ],
+          [
+            "docker port web",
+            "Show the port mappings for this container."
+          ]
+        ]
+      },
+      {
+        "title": "Inspection and data",
+        "items": [
+          [
+            "docker logs --tail 50 web",
+            "Read recent container logs."
+          ],
+          [
+            "docker inspect web --format '{{.State.Status}} {{.State.ExitCode}}'",
+            "Inspect the state and exit code without printing environment variables."
+          ],
+          [
+            "docker exec -it web sh",
+            "Open a shell if the container is running and includes sh."
+          ],
+          [
+            "docker volume ls",
+            "List named volumes."
+          ],
+          [
+            "docker volume inspect app-data",
+            "Check a named volume before changing or deleting anything."
+          ],
+          [
+            "docker stop web",
+            "Stop your disposable container; does not remove it."
+          ]
+        ]
+      },
+      {
+        "title": "Compose workflow",
+        "items": [
+          [
+            "docker compose config --quiet",
+            "Validate and resolve the Compose configuration without printing it."
+          ],
+          [
+            "docker compose up -d --build",
+            "Build and start the disposable project."
+          ],
+          [
+            "docker compose ps",
+            "Check which services are up."
+          ],
+          [
+            "docker compose logs --tail 50 web",
+            "Read recent logs for the web service."
+          ],
+          [
+            "docker compose down",
+            "Stop this project and remove its containers and networks; omit -v to keep named volumes."
+          ]
+        ]
+      }
+    ]
+  }},
+ {"id":"git","track":"Git","title":"Read history before you change it","summary":"Commits, branches, staging, and safe recovery.","concepts":[["Where am I?","A branch points at a commit; HEAD usually points to your current branch. Status tells you whether changes are staged or a merge is in progress.","git status\ngit log --oneline --graph --all"],["Compare before staging","Inspect each version, combine the intended changes, then stage exactly what should enter the next commit.","git diff\ngit diff --staged"],["Preserve shared history","A merge can preserve two parent commits. A revert records a new commit that undoes a previous change without rewriting shared history.","git show -s --format=%P HEAD"]],"related":["merge-conflict"],"narration":["A Git branch points to a commit. Use Git status and the commit graph to understand where you are.","When a merge stops, compare the two versions. Stage the combined fix only after checking what changed.","A merge can keep both parent commits. For a mistaken shared commit, prefer a revert over rewriting history."],
+  "commands":{
+    "note": "Use a disposable repository. The browser Git lab is offline: status, diff, stage, commit, and merge work; clone, fetch, and push examples are for a normal local Git install with a configured remote.",
+    "groups": [
+      {
+        "title": "Inspect and stage",
+        "items": [
+          [
+            "git init -b main",
+            "Create a new local repository in an empty practice directory."
+          ],
+          [
+            "git status --short --branch",
+            "See edits, conflicts, and your current branch."
+          ],
+          [
+            "git log --oneline --graph --all",
+            "Read commits and branch history."
+          ],
+          [
+            "git branch -vv",
+            "List branches and their upstreams where configured."
+          ],
+          [
+            "git diff",
+            "Review unstaged changes."
+          ],
+          [
+            "git add service.conf",
+            "Stage just the file you intend to commit."
+          ],
+          [
+            "git diff --staged",
+            "Review staged changes before committing."
+          ],
+          [
+            "git commit -m \"Explain the change\"",
+            "Record the staged changes locally."
+          ]
+        ]
+      },
+      {
+        "title": "Branch and resolve",
+        "items": [
+          [
+            "git switch -c feature",
+            "Create and switch to a new local branch."
+          ],
+          [
+            "git switch main",
+            "Switch to the main branch."
+          ],
+          [
+            "git merge feature",
+            "Merge an existing feature branch into the current branch."
+          ],
+          [
+            "git ls-files -u",
+            "List unresolved index entries."
+          ],
+          [
+            "git show HEAD:service.conf",
+            "Read the main-side version during a merge."
+          ],
+          [
+            "git show MERGE_HEAD:service.conf",
+            "Read the incoming branch’s version during a merge."
+          ],
+          [
+            "git show -s --format=%P HEAD",
+            "Print the current commit’s parent IDs."
+          ],
+          [
+            "git merge --abort",
+            "Abandon an in-progress merge; it can discard conflict-resolution edits."
+          ]
+        ]
+      },
+      {
+        "title": "Remote workflow and safe recovery",
+        "items": [
+          [
+            "git clone https://github.com/YOUR-ORG/YOUR-REPO.git",
+            "Clone a repository you can access on a networked machine."
+          ],
+          [
+            "git fetch origin",
+            "Refresh remote-tracking references without merging."
+          ],
+          [
+            "git pull --ff-only",
+            "Update from the configured upstream only when a fast-forward is possible."
+          ],
+          [
+            "git push -u origin feature",
+            "Publish your feature branch and set its upstream; avoid forcing shared branches."
+          ],
+          [
+            "git revert COMMIT_SHA",
+            "Make a new commit that undoes an existing non-merge commit; review before pushing."
+          ]
+        ]
+      }
+    ]
+  }},
+ {"id":"kubernetes","track":"Kubernetes","title":"Follow a request to a ready Pod","summary":"Deployments, Pods, readiness, and Services.","concepts":[["Workload first","A Deployment manages replicas through ReplicaSets. Inspect desired and available replicas before assuming traffic can reach an app.","kubectl get deploy,pods\nkubectl rollout status deployment/web"],["Running vs. Ready","A Running Pod may not pass its readiness probe. Inspect events and the relevant container logs before changing the probe.","kubectl describe pod POD\nkubectl logs POD --tail=40"],["Services and endpoints","A Service selects Pods by labels. Compare its selector with Pod labels and look at EndpointSlices for usable backends.","kubectl get pods --show-labels\nkubectl get endpointslices"]],"related":[],"narration":["A Kubernetes Deployment manages replicas, but a running Pod is not always ready for traffic.","Check the Pod conditions and events, then read the application logs. Readiness tells you when the app can accept requests.","If the Pods are ready, check the Service selector and its endpoint slices. The executable Kubernetes labs are still planned."],
+  "commands":{
+    "note": "Use a disposable cluster, with a demo namespace and example resources already present. Check the current context before anything that writes; replace POD and CONTAINER with actual names.",
+    "groups": [
+      {
+        "title": "Check context and workloads",
+        "items": [
+          [
+            "kubectl config current-context",
+            "Confirm the active cluster context."
+          ],
+          [
+            "kubectl get namespaces",
+            "See available namespaces."
+          ],
+          [
+            "kubectl -n demo get deploy,pods,svc -o wide",
+            "List workloads, pod nodes and service addresses."
+          ],
+          [
+            "kubectl -n demo describe pod POD",
+            "Inspect health conditions, probe failures, and events."
+          ],
+          [
+            "kubectl -n demo get events --sort-by=.metadata.creationTimestamp",
+            "Read recent namespace events in time order."
+          ]
+        ]
+      },
+      {
+        "title": "Logs, selectors, and traffic",
+        "items": [
+          [
+            "kubectl -n demo logs POD -c CONTAINER --tail=50",
+            "Read recent logs for the selected container."
+          ],
+          [
+            "kubectl -n demo logs POD -c CONTAINER --previous",
+            "Read the prior container instance’s logs after a restart."
+          ],
+          [
+            "kubectl -n demo get pods --show-labels",
+            "Compare pod labels with the Service selector."
+          ],
+          [
+            "kubectl -n demo describe service web",
+            "Inspect the Service selector, ports, and routing details."
+          ],
+          [
+            "kubectl -n demo get endpointslices -l kubernetes.io/service-name=web",
+            "List endpoint slices for the web Service."
+          ],
+          [
+            "kubectl -n demo port-forward svc/web 8080:80",
+            "Test the Service on localhost; stop forwarding with Ctrl+C."
+          ]
+        ]
+      },
+      {
+        "title": "Preview and verify a rollout",
+        "items": [
+          [
+            "kubectl -n demo apply --dry-run=client -f deployment.yaml",
+            "Check the example manifest without applying it."
+          ],
+          [
+            "kubectl -n demo diff -f deployment.yaml",
+            "Preview cluster changes; diff can exit with status 1 when changes exist."
+          ],
+          [
+            "kubectl -n demo apply -f deployment.yaml",
+            "After reviewing the diff, apply the example manifest only in your disposable cluster."
+          ],
+          [
+            "kubectl -n demo rollout status deployment/web --timeout=60s",
+            "Wait for the rollout with a time limit."
+          ],
+          [
+            "kubectl -n demo rollout history deployment/web",
+            "Review revisions before deciding on a rollback."
+          ]
+        ]
+      }
+    ]
+  }},
+ {"id":"terraform","track":"Terraform","title":"Read the plan before you apply","summary":"Configuration, state, validation, and change review.","concepts":[["Know the three inputs","Terraform compares configuration with state and provider observations. Use a disposable directory for practice; don't use production credentials.","terraform fmt -check\nterraform validate"],["Review the plan","A plan is a proposal. Inspect the affected addresses, changes, and replacement reasons. Do not apply a surprising change.","terraform plan"],["Practice without cloud resources","In an empty scratch folder, use the built-in terraform_data resource to practice planning changes without an external provider.","resource \"terraform_data\" \"demo\" {\n  input = \"learn safely\"\n}"]],"related":[],"narration":["Terraform compares the configuration, state, and provider observations to propose changes.","Validate the configuration, then read the plan. Check which resources will change, and stop at any unexpected replacement.","For practice, use the built in Terraform data resource in a scratch directory. No cloud account is required for that exercise."],
+  "commands":{
+    "note": "Practice in a scratch directory with the built-in terraform_data example. AWS providers are not required for that exercise. Never apply a plan to a real account until you’ve reviewed costs, permissions, and the resources it changes.",
+    "groups": [
+      {
+        "title": "Initialize and validate",
+        "items": [
+          [
+            "terraform version",
+            "Check the installed CLI version."
+          ],
+          [
+            "terraform init",
+            "Initialize the directory and install providers required by the configuration."
+          ],
+          [
+            "terraform fmt -check -recursive",
+            "Report formatting issues without editing files."
+          ],
+          [
+            "terraform validate",
+            "Validate the initialized configuration."
+          ],
+          [
+            "terraform providers",
+            "Show the providers required by configuration and state."
+          ]
+        ]
+      },
+      {
+        "title": "Plan and inspect",
+        "items": [
+          [
+            "terraform plan -out=review.tfplan",
+            "Create a saved plan; review it and keep the file private."
+          ],
+          [
+            "terraform show review.tfplan",
+            "Read planned creates, updates, and replacements."
+          ],
+          [
+            "terraform state list",
+            "List tracked resource addresses without showing their values."
+          ],
+          [
+            "terraform workspace show",
+            "See the active Terraform workspace; also verify the backend and account."
+          ]
+        ]
+      },
+      {
+        "title": "Apply and verify only in a scratch exercise",
+        "items": [
+          [
+            "terraform apply review.tfplan",
+            "Apply exactly the reviewed plan. A saved plan may apply without another approval prompt."
+          ],
+          [
+            "terraform output",
+            "Show the resulting declared outputs; don’t publish sensitive values."
+          ],
+          [
+            "terraform plan",
+            "After applying in the scratch project, confirm whether any changes remain."
+          ]
+        ]
+      }
+    ]
+  }},
+ {"id":"cloud-aws","track":"Cloud & AWS","title":"Trace the cloud request path","summary":"AWS networking, load balancers, health checks, and IAM.","concepts":[["Map the path","Start at DNS, then consider the listener, target group, and application. In AWS, note the region and VPC before looking up resources.","DNS → ALB listener → target group → application"],["Check health and access separately","An unhealthy target may be listening on the wrong port or failing its health path. Security groups control network access; IAM controls AWS API permissions.","Check target health, process ports, and health path."],["Keep practice free","Use a paper architecture or the browser proxy lab. Don't create AWS resources for this lesson. If reviewing a real environment, use read-only access first.","Draw subnets, listeners, targets, and access boundaries."]],"related":["wrong-upstream"],"narration":["Trace an AWS application request from DNS through the load balancer, target group, and application.","Check target health and the app port before changing access. Security groups govern network traffic. IAM governs AWS permissions.","Practice by drawing the request path or using the browser proxy lab. You do not need to provision any AWS resources."],
+  "commands":{
+    "note": "These AWS CLI v2 examples inspect existing resources; they do not create anything. Use an authorized read-only sandbox profile. Replace the region, ARNs, IDs, and group names. Don’t share credentials or full logs.",
+    "groups": [
+      {
+        "title": "Confirm account and region",
+        "items": [
+          [
+            "aws --version",
+            "Check the installed AWS CLI release."
+          ],
+          [
+            "aws configure list --profile sandbox-readonly",
+            "Check where profile and region settings come from."
+          ],
+          [
+            "aws sts get-caller-identity --profile sandbox-readonly",
+            "Confirm which account and identity will receive your requests."
+          ]
+        ]
+      },
+      {
+        "title": "Trace compute and network inventory",
+        "items": [
+          [
+            "aws ec2 describe-vpcs --profile sandbox-readonly --region REGION",
+            "Review available VPCs."
+          ],
+          [
+            "aws ec2 describe-subnets --profile sandbox-readonly --region REGION",
+            "Inspect subnets for the request path."
+          ],
+          [
+            "aws ec2 describe-instances --instance-ids INSTANCE_ID --profile sandbox-readonly --region REGION",
+            "Read instance state, subnet, and network information."
+          ],
+          [
+            "aws ec2 describe-security-groups --group-ids GROUP_ID --profile sandbox-readonly --region REGION",
+            "Inspect the group’s existing inbound and outbound rules."
+          ]
+        ]
+      },
+      {
+        "title": "Load balancers and service logs",
+        "items": [
+          [
+            "aws elbv2 describe-load-balancers --profile sandbox-readonly --region REGION",
+            "Find the existing load balancer."
+          ],
+          [
+            "aws elbv2 describe-listeners --load-balancer-arn LB_ARN --profile sandbox-readonly --region REGION",
+            "Inspect listener ports and default routing."
+          ],
+          [
+            "aws elbv2 describe-target-groups --load-balancer-arn LB_ARN --profile sandbox-readonly --region REGION",
+            "Check target groups and their health-check settings."
+          ],
+          [
+            "aws elbv2 describe-target-health --target-group-arn TARGET_GROUP_ARN --profile sandbox-readonly --region REGION",
+            "Look for unhealthy targets and reason codes."
+          ],
+          [
+            "aws logs tail LOG_GROUP --since 15m --profile sandbox-readonly --region REGION",
+            "Read recent CloudWatch application logs if authorized."
+          ]
+        ]
+      },
+      {
+        "title": "Storage basics",
+        "items": [
+          [
+            "aws s3 ls --profile sandbox-readonly",
+            "List buckets only if your role is allowed to see the account’s bucket inventory."
+          ],
+          [
+            "aws s3 ls s3://BUCKET/PREFIX/ --profile sandbox-readonly",
+            "List objects in a specific authorized bucket prefix. This does not download or modify them."
+          ]
+        ]
+      }
+    ]
+  }},
+ {"id":"networking","track":"Networking","title":"Find the failing hop","summary":"DNS, TCP ports, HTTP status, and TLS.","concepts":[["DNS names and addresses","Name resolution translates a hostname into records. A successful lookup does not prove that a connection or application request works.","nslookup example.com"],["TCP listeners and HTTP","A local listener is evidence that a process bound a port. HTTP status is a different layer: a 502 means a gateway got an invalid upstream response.","ss -lnt  # or netstat -lnt in the lab"],["Check TLS separately","TLS establishes an encrypted, authenticated connection before ordinary HTTP runs. Verify hostname, certificate validity, and chain; don't bypass verification to hide errors.","curl -v https://example.com/"]],"related":["wrong-upstream","inventory-down"],"narration":["Start with the name. DNS can succeed even when the destination port is unreachable.","Check the TCP listener, and then inspect the HTTP response. A gateway error is not the same as a DNS failure.","For HTTPS, check TLS separately. Keep certificate verification enabled and work from the first layer that fails."],
+  "commands":{
+    "note": "Use localhost in the guest, or a host you own or are authorized to diagnose. The guest has no external network. Use nslookup, dig, and external curl tests from a normal networked machine.",
+    "groups": [
+      {
+        "title": "Interfaces and routes",
+        "items": [
+          [
+            "ip -br addr",
+            "On Linux, show local interfaces and addresses."
+          ],
+          [
+            "ip route",
+            "On Linux, inspect routes and the default gateway."
+          ],
+          [
+            "ifconfig",
+            "Check available interfaces in the guest or on macOS."
+          ]
+        ]
+      },
+      {
+        "title": "DNS records",
+        "items": [
+          [
+            "nslookup example.com",
+            "Check basic DNS resolution from a networked host."
+          ],
+          [
+            "dig +short example.com A",
+            "Show IPv4 DNS answers if dig is installed."
+          ],
+          [
+            "dig +short example.com AAAA",
+            "Show IPv6 DNS answers."
+          ]
+        ]
+      },
+      {
+        "title": "Sockets, TCP, HTTP and TLS",
+        "items": [
+          [
+            "netstat -lnt",
+            "List listening TCP sockets in the Linux guest."
+          ],
+          [
+            "ss -lnt",
+            "List TCP listeners on a modern Linux host."
+          ],
+          [
+            "ping -c 3 127.0.0.1",
+            "Check loopback reachability; ping does not prove HTTP is healthy."
+          ],
+          [
+            "nc -vz 127.0.0.1 8080",
+            "Test a known local TCP port without sending an HTTP request."
+          ],
+          [
+            "curl --max-time 5 -i http://127.0.0.1:8080/health",
+            "Show headers and body for a local health endpoint."
+          ],
+          [
+            "curl -v --max-time 10 https://example.com/",
+            "Inspect an HTTPS connection while leaving certificate verification enabled."
+          ],
+          [
+            "openssl s_client -connect example.com:443 -servername example.com -verify_hostname example.com -verify_return_error </dev/null",
+            "Inspect public TLS and verify the hostname; requires a local OpenSSL build."
+          ],
+          [
+            "./labctl probe",
+            "Inside a ServerLab Linux incident, check the gateway response without external network access."
+          ]
+        ]
+      }
+    ]
+  }},
  {"id":"wrong-upstream","track":"Networking","code":"LIN-001","title":"The Midnight 502","summary":"Trace a proxy error to its upstream.","concepts":[["Observe the failure","Reproduce the same request and read the gateway log. A 502 does not by itself prove the inventory process is down.","./labctl probe; tail gateway.log"],["Compare intended and actual ports","Read the gateway's upstream setting and compare it with the local listeners. Confirm the inventory process before editing.","cat upstream.conf; netstat -lnt"],["Verify the route","After correcting the upstream, reload the gateway and rerun the probe. Use Verify repair to check for the expected response.","./labctl probe"]],"related":["wrong-upstream"],"narration":["The gateway returns five oh two. Start by reproducing the error and reading the gateway log.","Compare the configured upstream with the ports that are listening. A healthy app on a different port can still look down from the gateway.","After a targeted change, reload the gateway and probe again. Use Verify repair to check your work."]},
  {"id":"inventory-down","track":"Linux","code":"LIN-002","title":"The Missing Inventory Service","summary":"Find and restart an absent worker.","concepts":[["Separate gateway from upstream","Probe the gateway and compare its configured target with listening sockets.","./labctl probe; cat upstream.conf; netstat -lnt"],["Check the process","Use the process list and logs to tell a missing worker from a running worker bound to the wrong port.","ps; tail inventory.log"],["Confirm recovery","Restore the missing process without changing a working gateway setting. Verify the original route returns the expected payload.","./labctl probe"]],"related":["inventory-down"],"narration":["A gateway responds, but its upstream is missing. Read its target configuration before making a change.","Compare the target port with the listening sockets and check the process list. These are separate clues.","Restore the missing worker, then repeat the same request. A successful response confirms recovery."]},
  {"id":"disk-full","track":"Linux","code":"LIN-003","title":"The Full Spool","summary":"Diagnose space exhaustion without deleting the wrong data.","concepts":[["Find the filesystem","Use df on the spool path. A dedicated mount can be full even when the rest of the guest has space.","df -h spool"],["Find the source","Compare sizes inside the spool and identify the standalone disposable debug log. Don't clear unrelated files.","du -ah spool; tail gateway.log"],["Confirm writes recovered","After freeing space in the disposable fixture, check the mount again and verify the gateway's original request.","df -h spool; ./labctl probe"]],"related":["disk-full"],"narration":["The gateway returns five oh seven. Check the spool mount specifically, not only the guest overall.","Use D U to identify what filled the mount. This lab has a disposable debug log; avoid unrelated files.","After freeing space, check the mount again and verify the original request. You do not need to restart the service."]},

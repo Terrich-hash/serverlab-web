@@ -1,6 +1,7 @@
+import {attachLessonVideo} from "./lesson-video.mjs?v=learn-3";
 import {available} from "./catalog.mjs?v=git-1";
 import {launchUrl} from "./routes.mjs?v=git-1";
-import {getLesson,lessonHref,quickHint} from "./lesson-help.mjs?v=learn-2";
+import {getLesson,lessonHref,quickHint} from "./lesson-help.mjs?v=learn-3";
 
 const by=id=>document.getElementById(id);
 const make=(name,text,className)=>{
@@ -51,6 +52,21 @@ function renderLibrary(lessons,first){
   const nav=by("learn-tracks"), list=by("learn-incidents"), detail=by("lesson-detail");
   const video=by("lesson-video"), caption=by("lesson-captions");
   const media=by("lesson-media"), empty=by("learn-no-labs");
+  const showVideo=attachLessonVideo({video,caption,play:by("lesson-play"),alternate:by("lesson-format"),direct:by("lesson-direct"),status:by("lesson-video-status")});
+  function showCommands(reference){
+    by("lesson-commands").hidden=!reference;
+    by("command-note").textContent=reference?.note||"";
+    by("command-groups").replaceChildren(...(reference?.groups||[]).map(group=>{
+      const section=make("section",undefined,"command-group");
+      const items=make("dl");
+      for(const [example,purpose] of group.items){
+        const row=make("div",undefined,"command-row");
+        const term=make("dt");term.append(make("code",example));
+        row.append(term,make("dd",purpose));items.append(row);
+      }
+      section.append(make("h4",group.title),items);return section;
+    }));
+  }
   let openLesson=first;
   function renderIndex(){
     for(const [target,subset] of [[nav,lessons.filter(x=>!x.code)],[list,lessons.filter(x=>x.code)]]){
@@ -69,9 +85,7 @@ function renderLibrary(lessons,first){
     by("lesson-track").textContent=(l.code?l.code+" / ":"FOUNDATIONS / ")+l.track;
     by("lesson-title").textContent=l.title;
     by("lesson-summary").textContent=l.summary;
-    video.poster="./lessons/media/"+l.id+".jpg";
-    video.src="./lessons/media/"+l.id+".mp4";caption.src="./lessons/media/"+l.id+".vtt";
-    video.setAttribute("aria-label",l.title+" lesson video");video.load();
+    showVideo(l);showCommands(l.commands);
     media.hidden=false;by("lesson-transcript").open=false;
     by("lesson-transcript-body").replaceChildren(...l.narration.map(line=>make("p",line)));
     detail.replaceChildren(...l.concepts.map(([t,d,c])=>{
@@ -88,7 +102,7 @@ function renderLibrary(lessons,first){
   show(first);
 }
 try{
-  const response=await fetch("./lessons/library.json?v=learn-2");
+  const response=await fetch("./lessons/library.json?v=learn-3");
   if(!response.ok)throw new Error("Guide data unavailable");
   const lessons=await response.json();
   const first=getLesson(lessons,ui?params.get("topic"):available.find(item=>item.id===params.get("incident"))?.id||available[0].id);

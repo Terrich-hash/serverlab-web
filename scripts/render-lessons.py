@@ -73,6 +73,9 @@ def render(item):
             start += duration
         (work / "concat.txt").write_text("".join(f"file '{n}.mp4'\n" for n in range(3)),encoding="utf-8")
         ff("-f","concat","-safe","0","-i",work / "concat.txt","-c","copy","-movflags","+faststart",MEDIA / f"{ident}.mp4")
+        ff("-i", MEDIA / f"{ident}.mp4", "-c:v", "libvpx-vp9", "-threads", "1", "-deadline", "good",
+           "-cpu-used", "4", "-b:v", "0", "-crf", "42", "-c:a", "libopus", "-b:a", "16k",
+           "-application", "voip", MEDIA / f"{ident}.webm")
         (MEDIA / f"{ident}.vtt").write_text("\n".join(cues), encoding="utf-8")
         print(ident, f"{start:.1f}s", flush=True)
 

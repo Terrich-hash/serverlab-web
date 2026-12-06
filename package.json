@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A real browser-local Linux incident lab",
   "scripts": {
-    "test": "node --test scripts/dashboard.test.mjs scripts/rewards.test.mjs scripts/routes.test.mjs scripts/learn.test.mjs accounts/worker.test.mjs && node scripts/smoke.mjs"
+    "test": "node --test scripts/dashboard.test.mjs scripts/rewards.test.mjs scripts/routes.test.mjs scripts/learn.test.mjs scripts/lesson-video.test.mjs accounts/worker.test.mjs && node scripts/smoke.mjs"
   },
   "keywords": [],
   "author": "",
