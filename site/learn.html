@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Learn DevOps | ServerLab</title>
 <link rel="stylesheet" href="./style.css?v=git-1">
-<link rel="stylesheet" href="./learning.css?v=learn-1">
-<script type="module" src="./learn-ui.mjs?v=learn-1"></script>
+<link rel="stylesheet" href="./learning.css?v=learn-2">
+<script type="module" src="./learn-ui.mjs?v=learn-2"></script>
 </head>
 <body data-page="learn">
 <a class="skip" href="#main">Skip to main content</a>
@@ -32,7 +32,7 @@
   <h1 id="learn-title">Learn by fixing things.</h1>
   <p class="muted">Read the guide, watch a short AI-assisted explainer, then try the matching incident. All videos include captions and a transcript.</p>
   <p><a href="./handbook.html">Read the full handbook ↗</a></p>
-  <button id="help-toggle" class="secondary help-toggle" type="button" aria-controls="lesson-help" aria-expanded="false" disabled>Help &amp; AI</button>
+  <button id="help-toggle" class="secondary help-toggle" type="button" aria-controls="lesson-help" aria-expanded="false" disabled>Hints</button>
 </section>
 <div id="learn-library" class="learn-layout">
   <aside class="learn-index" aria-label="Lesson navigation">
@@ -57,18 +57,12 @@
 <noscript><p>Enable JavaScript to browse the learning library. <a href="./incidents.html">Open the lab catalog</a>.</p></noscript>
 </main>
 <aside id="lesson-help" class="help-drawer" aria-labelledby="help-title" hidden>
-  <header><div><p class="kicker">SERVERLAB / COACH</p><h2 id="help-title">Lab help</h2></div><button type="button" id="help-close" class="secondary" aria-label="Close help">Close</button></header>
+  <header><div><p class="kicker">SERVERLAB / HINTS</p><h2 id="help-title">Lab help</h2></div><button type="button" id="help-close" class="secondary" aria-label="Close help">Close</button></header>
   <p id="help-mode" role="status" class="help-note">Loading help…</p>
   <div id="help-quick" class="help-quick" aria-label="Built-in hints"></div>
   <p><a id="help-guide" href="./learn.html">Open the lesson and video ↗</a></p>
-  <button type="button" id="help-enable" class="secondary" hidden>Enable on-device AI</button>
-  <form id="help-form" class="help-form" hidden>
-    <label for="help-question">Ask about this lesson</label>
-    <input id="help-question" type="text" maxlength="500" required autocomplete="off" placeholder="What should I check first?">
-    <button id="help-ask" type="submit">Ask</button>
-  </form>
   <div id="help-answer" class="help-answer" aria-live="polite"></div>
-  <p class="help-note">Help doesn’t read your terminal or run commands. AI answers can be wrong; compare them with the guide.</p>
+  <p class="help-note">These hints don’t read your terminal or run commands.</p>
 </aside>
 <footer class="foot"><a href="./">ServerLab dashboard</a> · <a href="./privacy.html">Privacy</a></footer>
 </body>

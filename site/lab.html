@@ -8,8 +8,8 @@
 <title>Linux Workbench | ServerLab</title>
 <link rel="stylesheet" href="./style.css?v=terminal-fit-1">
 <link rel="stylesheet" href="./assets/xterm.css">
-<link rel="stylesheet" href="./learning.css?v=learn-1">
-<script type="module" src="./learn-ui.mjs?v=learn-1"></script>
+<link rel="stylesheet" href="./learning.css?v=learn-2">
+<script type="module" src="./learn-ui.mjs?v=learn-2"></script>
 <script defer src="./assets/xterm.js"></script>
 <script defer src="./assets/addon-fit.js"></script>
 <script defer src="./assets/libv86.js"></script>
@@ -41,7 +41,7 @@
         <ol id="lab-steps"></ol>
         <details id="detail-one"><summary>Hint 1: Collect evidence</summary><p id="hint-one"></p></details>
         <details id="detail-two"><summary>Hint 2: Make the repair</summary><p id="hint-two"></p></details>
-        <div class="controls"><button id="boot" type="button">Boot Linux lab</button><button id="reset" class="secondary" type="button" disabled>Reset</button><button id="help-toggle" class="secondary help-toggle" type="button" aria-controls="lesson-help" aria-expanded="false" disabled>Help &amp; AI</button><button id="grade" class="secondary" type="button" disabled>Verify repair</button></div>
+        <div class="controls"><button id="boot" type="button">Boot Linux lab</button><button id="reset" class="secondary" type="button" disabled>Reset</button><button id="help-toggle" class="secondary help-toggle" type="button" aria-controls="lesson-help" aria-expanded="false" disabled>Hints</button><button id="grade" class="secondary" type="button" disabled>Verify repair</button></div>
         <a class="reward-jump" id="reward-jump" href="./badges.html" hidden>Badge unlocked · view badges ↗</a>
         <p id="sync-status" class="caption" role="status"></p>
         <button id="retry-sync" class="secondary compact" type="button" hidden>Retry sync</button>
@@ -77,18 +77,12 @@
   <footer class="footer"><span>SERVERLAB · Browser-based DevOps labs</span><div><a href="./privacy.html">Privacy</a><a href="./notices.html">Third-party notices</a></div></footer>
 </main>
 <aside id="lesson-help" class="help-drawer" aria-labelledby="help-title" hidden>
-  <header><div><p class="kicker">SERVERLAB / COACH</p><h2 id="help-title">Lab help</h2></div><button type="button" id="help-close" class="secondary" aria-label="Close help">Close</button></header>
+  <header><div><p class="kicker">SERVERLAB / HINTS</p><h2 id="help-title">Lab help</h2></div><button type="button" id="help-close" class="secondary" aria-label="Close help">Close</button></header>
   <p id="help-mode" role="status" class="help-note">Loading help…</p>
   <div id="help-quick" class="help-quick" aria-label="Built-in hints"></div>
   <p><a id="help-guide" href="./learn.html">Open the lesson and video ↗</a></p>
-  <button type="button" id="help-enable" class="secondary" hidden>Enable on-device AI</button>
-  <form id="help-form" class="help-form" hidden>
-    <label for="help-question">Ask about this lesson</label>
-    <input id="help-question" type="text" maxlength="500" required autocomplete="off" placeholder="What should I check first?">
-    <button id="help-ask" type="submit">Ask</button>
-  </form>
   <div id="help-answer" class="help-answer" aria-live="polite"></div>
-  <p class="help-note">Help doesn’t read your terminal or run commands. AI answers can be wrong; compare them with the guide.</p>
+  <p class="help-note">These hints don’t read your terminal or run commands.</p>
 </aside>
 </body>
 </html>

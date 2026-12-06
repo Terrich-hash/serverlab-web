@@ -7,7 +7,7 @@ const parts=lessons.map(l=>`<article id="${escape(l.id)}"><p class="kicker">${es
 const source=`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'">
-<title>DevOps handbook | ServerLab</title><link rel="stylesheet" href="./style.css?v=git-1"><link rel="stylesheet" href="./learning.css?v=learn-1"></head>
+<title>DevOps handbook | ServerLab</title><link rel="stylesheet" href="./style.css?v=git-1"><link rel="stylesheet" href="./learning.css?v=learn-2"></head>
 <body class="handbook"><main><div class="learn-intro"><a href="./learn.html">← Learn library</a><p class="kicker">SERVERLAB / FIELD GUIDE</p><h1>DevOps handbook</h1><p>Seven foundation lessons and five lab field guides. Read them here, or use your browser’s Print → Save as PDF.</p></div>
 <nav aria-label="Handbook contents"><ol>${lessons.map(l=>`<li><a href="#${escape(l.id)}">${title(l)}</a></li>`).join("")}</ol></nav>
 ${parts}</main></body></html>\n`;

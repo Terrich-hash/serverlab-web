@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {available} from "../site/catalog.mjs";
-import {getLesson,lessonHref,quickHint,guideContext,modelAvailability} from "../site/lesson-help.mjs";
+import {getLesson,lessonHref,quickHint} from "../site/lesson-help.mjs";
 const read=name=>readFileSync(new URL("../site/"+name,import.meta.url));
 const lessons=JSON.parse(read("lessons/library.json"));
 test("every live incident and all seven tracks have a guide, video, captions and transcript",()=>{
@@ -24,13 +24,15 @@ test("lesson selection and hints are scoped to the current incident",()=>{
   const lesson=getLesson(lessons,"merge-conflict");
   assert.equal(lessonHref(lesson.id),"./learn.html?topic=merge-conflict");
   assert.match(quickHint(lesson,0).example,/git status/);
-  assert.match(guideContext(lesson),/cannot see or control/);
   assert.equal(quickHint(lesson,5),null);
   assert.notEqual(getLesson(lessons,"not-real"),lesson);
 });
-test("missing or unsupported models never disable built-in hints",async()=>{
-  assert.equal(await modelAvailability(undefined),"unavailable");
-  assert.equal(await modelAvailability({availability:async()=>{throw Error("blocked");},create(){}}),"unavailable");
-  assert.equal(await modelAvailability({availability:async()=>"downloadable",create(){}}),"downloadable");
-  assert.equal(await modelAvailability({availability:async()=>"available",create(){}}),"available");
+test("Learn and the lab show their hints drawer without shipping AI chat",()=>{
+  for(const name of ["learn.html","lab.html"]){
+    const markup=read(name).toString();
+    assert.match(markup,/id="help-toggle"[^>]*>Hints<\/button>/);
+    assert.match(markup,/id="help-quick"/);
+    assert.doesNotMatch(markup,/help-(form|question|enable)|Help &amp; AI/);
+  }
+  assert.doesNotMatch(read("learn-ui.mjs").toString(),/LanguageModel|\.prompt\(/);
 });
