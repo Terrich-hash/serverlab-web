@@ -1,4 +1,4 @@
-import {available} from "./catalog.mjs";
+import {available} from "./catalog.mjs?v=linux-4";
 
 export function unlockedBadges(progress){
   return available.filter(x=>progress?.records?.[x.id]?.completedAt).map(item=>({

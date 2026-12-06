@@ -10,9 +10,12 @@ const fixtures=[
   {id:"wrong-upstream",broken:502,fix:"printf '9000\\n' > upstream.conf; kill -HUP $(cat gateway.pid); sleep 1"},
   {id:"inventory-down",broken:502,fix:"./labctl inventory > inventory.log 2>&1 & sleep 1"},
   {id:"disk-full",broken:507,fix:"rm spool/verbose-debug.log"},
+  {id:"stock-permissions",broken:503,
+    loose:"cat inventory.log; chmod 0644 /tmp/serverlab-inventory/stock.json",
+    fix:"chmod 0640 /tmp/serverlab-inventory/stock.json"},
 ];
 
-for(const {id,broken,fix} of fixtures){
+for(const {id,broken,loose,fix} of fixtures){
   let tail="", stage=0;
   let finish;
   const complete=new Promise((resolve,reject)=>finish={resolve,reject});
@@ -22,7 +25,20 @@ for(const {id,broken,fix} of fixtures){
     if (c==="\r") return;
     tail=(tail+c).slice(-6000);
     if (stage===1 && tail.endsWith(`\nHTTP ${broken}`)) {
-      stage=2; vm.serial0_send(fix+"; ./labctl check\n");
+      if(loose){
+        stage=3; vm.serial0_send(loose+"; ./labctl check\n");
+      }else{
+        stage=2; vm.serial0_send(fix+"; ./labctl check\n");
+      }
+    } else if (stage===3 && tail.endsWith("\nREPAIR VERIFIED")) {
+      finish.reject(new Error(id+" accepted a world-readable stock snapshot"));
+    } else if (stage===3 && tail.endsWith("\nNOT RECOVERED")) {
+      try{
+        assert.match(tail,/uid=2001 gid=2001/);
+        assert.match(tail,/stock\.json: permission denied/i);
+        assert.match(tail,/HTTP 200/);
+        stage=2; vm.serial0_send(fix+"; ./labctl check\n");
+      }catch(error){finish.reject(error);}
     } else if (stage===2 && tail.endsWith("\nREPAIR VERIFIED")) {
       try {assert.match(tail,/HTTP 200/); finish.resolve();}
       catch(error){finish.reject(error);}
@@ -33,7 +49,7 @@ for(const {id,broken,fix} of fixtures){
   },id);
   try {
     await complete;
-    console.log(`Real Linux ${id}: reproduced HTTP ${broken}, repaired, and verified HTTP 200.`);
+    console.log(`Real Linux ${id}: reproduced HTTP ${broken}, ${loose?"rejected the broad permission change, ":""}repaired, and verified HTTP 200.`);
   } finally {
     clearTimeout(timeout);
     await vm.destroy();

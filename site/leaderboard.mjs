@@ -1,5 +1,5 @@
-import {available} from "./catalog.mjs";
-import {unlockedBadges} from "./rewards.mjs";
+import {available} from "./catalog.mjs?v=linux-4";
+import {unlockedBadges} from "./rewards.mjs?v=linux-4";
 
 export const repository="Terrich-hash/serverlab-web";
 export const scoreLabels=available.map((_,index)=>"leaderboard-"+(index+1));

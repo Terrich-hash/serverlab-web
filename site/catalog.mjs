@@ -1,5 +1,5 @@
 export const tracks = [
-  {id:"linux", name:"Linux & Networking", summary:"Read logs, inspect sockets, recover a service, and debug capacity failures."},
+  {id:"linux", name:"Linux & Networking", summary:"Read logs, inspect sockets, recover services, and debug capacity or permission failures."},
   {id:"git", name:"Git & Version Control", summary:"Resolve conflicts and recover mistaken changes without rewriting shared history."},
   {id:"terraform", name:"Terraform", summary:"Debug an invalid plan and review infrastructure changes using a mock provider."},
   {id:"cloud", name:"Cloud & DevOps", summary:"Trace service routing, then practise deployment and incident response in bounded labs."},
@@ -21,6 +21,11 @@ export const catalog = [
     level:"Intermediate", minutes:12, skills:"Mounted filesystems · disk usage · logs",
     steps:["Reproduce the HTTP 507 and inspect the gateway log.","Compare disk capacity and file usage under the lab’s spool directory.","Clear the disposable debug log and verify HTTP 200 without restarting services."],
     hints:["Run df -h spool, du -ah spool, and tail gateway.log.","The standalone debug log is a lab fixture. Free space in spool and run ./labctl check. No host files are involved."]},
+  {id:"stock-permissions", code:"LIN-004", track:"linux", live:true, title:"The Locked Inventory",
+    description:"Inventory is running, but its health check returns 503 after a snapshot refresh. Restore access for the service without exposing the file to everyone.",
+    level:"Intermediate", minutes:12, skills:"Permissions · file ownership · service logs",
+    steps:["Reproduce the HTTP 503 and read the Inventory service log.","Compare the worker’s user and group with the snapshot’s numeric ownership and permissions.","Restore only the necessary read access. Verify the request succeeds without opening access to everyone."],
+    hints:["Run ./labctl probe and cat inventory.log. Check snapshot permissions with ls -ln /tmp/serverlab-inventory/stock.json.","The stock snapshot already belongs to the service’s group. Grant that group read access without changing the owner or giving permissions to others."]},
   {id:"merge-conflict", code:"GIT-001", track:"git", live:false, title:"Two Fixes, One Conflict", description:"Resolve a merge conflict without accidentally dropping either fix.", level:"Beginner", minutes:12, skills:"Merge · conflict resolution"},
   {id:"safe-revert", code:"GIT-002", track:"git", live:false, title:"Undo the Shared Commit", description:"Restore behavior with a revert that keeps shared branch history intact.", level:"Intermediate", minutes:15, skills:"Revert · log · review"},
   {id:"broken-plan", code:"IAC-001", track:"terraform", live:false, title:"The Broken Terraform Plan", description:"Trace invalid variables and failed checks without provisioning cloud resources.", level:"Beginner", minutes:15, skills:"Validate · plan · mock provider"},

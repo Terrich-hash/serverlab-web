@@ -12,7 +12,7 @@ function issue(login,score,incidents,number=1){
     html_url:"https://elsewhere.test/untrusted",
   };
 }
-const labs=["wrong-upstream","inventory-down","disk-full"];
+const labs=["wrong-upstream","inventory-down","disk-full","stock-permissions"];
 
 test("only repaired incidents yield a badge with a downloadable design and caption",()=>{
   const badges=unlockedBadges(prog);
@@ -37,6 +37,13 @@ test("a badge download requires a visible display name",async()=>{
     await assert.rejects(downloadBadge(badge,name,{}),/display name is required/i);
   }
   assert.equal(badgeName("  जेमी  "),"जेमी");
+});
+
+test("the fourth repair earns its own badge and can be moderated as a 4/4 score",()=>{
+  const fourth={records:{...prog.records,"stock-permissions":{completedAt:now}}};
+  assert.deepEqual(unlockedBadges(fourth).map(b=>b.code),["LIN-001","LIN-003","LIN-004"]);
+  assert.equal(parseEntry(issue("fourth-learner",4,labs)).completed,4);
+  assert.equal(parseEntry(issue("fourth-learner",4,labs.slice(0,3))),null);
 });
 
 test("submission is opt-in and contains only repaired IDs",()=>{
@@ -69,6 +76,6 @@ test("public fetch queries only moderator score labels and can display an empty 
     assert.equal(u.origin,"https://api.github.com");
     return {ok:true,json:async()=>[]};
   });
-  assert.deepEqual(labels,["leaderboard-1","leaderboard-2","leaderboard-3"]);
+  assert.deepEqual(labels,["leaderboard-1","leaderboard-2","leaderboard-3","leaderboard-4"]);
   assert.deepEqual(data,{rows:[],truncated:false});
 });

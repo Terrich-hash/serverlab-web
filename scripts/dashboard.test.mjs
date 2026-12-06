@@ -4,10 +4,11 @@ import {catalog,available,matchIncidents} from "../site/catalog.mjs";
 import {cleanProgress,readProgress,recordProgress,saveProgress,progressSummary,storageKey} from "../site/progress.mjs";
 const timestamp="2026-12-05T15:20:00.000Z";
 
-test("catalog shows all 11 entries and filters by availability, track, ID, or title",()=>{
-  assert.equal(catalog.length,11);
-  assert.equal(available.length,3);
+test("catalog shows all 12 entries and filters by availability, track, ID, or title",()=>{
+  assert.equal(catalog.length,12);
+  assert.equal(available.length,4);
   assert.deepEqual(matchIncidents({search:" lin-003 ",track:"linux",status:"live"}).map(x=>x.id),["disk-full"]);
+  assert.deepEqual(matchIncidents({search:" lin-004 ",track:"linux",status:"live"}).map(x=>x.id),["stock-permissions"]);
   assert.equal(matchIncidents({track:"kubernetes",status:"planned"}).length,2);
   assert.equal(matchIncidents({track:"terraform",status:"live"}).length,0);
   assert.equal(matchIncidents({search:"load balancing"}).length,1);

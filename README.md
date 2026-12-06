@@ -13,6 +13,7 @@ Use the dashboard for progress, next-incident suggestions, and track summaries. 
 | The Midnight 502 | Proxy points at the wrong TCP port | Logs, listening ports and config reload |
 | The Missing Inventory Service | Upstream process is stopped | Process checks, ports and service recovery |
 | The Full Spool | A limited Linux filesystem really runs out of space | Filesystem capacity, file usage and log cleanup |
+| The Locked Inventory | A stock snapshot is unreadable by its unprivileged service | Service logs, numeric ownership and least-privilege permissions |
 
 The Git, Terraform, cloud, and Kubernetes catalog entries are **planned**, not simulations or playable labs. The browser guest has no external network relay, host files, credentials, or persistent Linux disk attached.
 
@@ -25,7 +26,9 @@ npm test
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Use Node 24 and Go 1.27 with `curl` and `sha256sum`. Build downloads are verified against pinned hashes. The GitHub Actions workflow checks the catalog and progress logic, then boots and repairs all three Linux incidents before publishing the site to Pages. The domain is managed in Pages and Cloudflare DNS. See [third-party notices and sources](site/notices.html).
+Use Node 24 and Go 1.27 with `curl` and `sha256sum`. Build downloads are verified against pinned hashes. The GitHub Actions workflow checks the catalog and progress logic, then boots and repairs all four Linux incidents before publishing the site to Pages. The domain is managed in Pages and Cloudflare DNS. See [third-party notices and sources](site/notices.html).
+
+When adding a live incident, deploy the accounts Worker from the tested revision before publishing Pages so its catalog allowlist accepts the new progress ID. No database migration is needed for new incident IDs.
 
 ## Badges and the community leaderboard
 
@@ -36,5 +39,5 @@ After the verified repair check, **Badges** unlocks a shareable PNG and a copyab
 ### Moderation
 
 1. Open a submitted issue, review the stated incidents, and reject spam or private details.
-2. Apply **exactly one** moderator label: `leaderboard-1`, `leaderboard-2`, or `leaderboard-3`. That label caps the displayed score even if the issue author later changes their text. Remove the label or close the issue to pull it off the board.
+2. Apply **exactly one** moderator label: `leaderboard-1`, `leaderboard-2`, `leaderboard-3`, or `leaderboard-4`. That label caps the displayed score even if the issue author later changes their text. Remove the label or close the issue to pull it off the board.
 3. If you add more live labs, add corresponding numbered labels. The public frontend reads open labeled issues directly from GitHub and scans up to the 100 most recently updated entries per score. Submissions are self-reported; moderation is not identity or credential verification.

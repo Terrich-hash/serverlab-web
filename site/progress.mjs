@@ -1,4 +1,4 @@
-import {available} from "./catalog.mjs";
+import {available} from "./catalog.mjs?v=linux-4";
 
 export const storageKey = "serverlab-progress-v1";
 const valid=new Set(available.map(x=>x.id));

@@ -7,7 +7,8 @@ chmod 0755 /root/serverlab/labctl
 cd /root/serverlab
 : > inventory.log
 gateway_mode=gateway
-case "${1:-}" in
+export SERVERLAB_SCENARIO="${1:-}"
+case "$SERVERLAB_SCENARIO" in
   wrong-upstream)
     printf '9001\n' > upstream.conf
     ./labctl inventory > inventory.log 2>&1 &
@@ -25,6 +26,16 @@ case "${1:-}" in
     ./labctl inventory > inventory.log 2>&1 &
     gateway_mode=gateway-spool
     expected=507
+    ;;
+  stock-permissions)
+    printf '9000\n' > upstream.conf
+    mkdir -p /tmp/serverlab-inventory
+    chmod 0755 /tmp/serverlab-inventory
+    printf '%s\n' '{"service":"inventory","status":"ok"}' > /tmp/serverlab-inventory/stock.json
+    chown 0:2001 /tmp/serverlab-inventory/stock.json
+    chmod 0600 /tmp/serverlab-inventory/stock.json
+    ./labctl inventory-stock > inventory.log 2>&1 &
+    expected=503
     ;;
   *)
     printf '\nSERVERLAB_START_FAILED\n'

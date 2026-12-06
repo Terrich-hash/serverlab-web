@@ -1,13 +1,13 @@
-import {emulatorOptions,wireBoot} from "./guest.mjs";
-import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs";
-import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs";
-import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=badge-names-1";
+import {emulatorOptions,wireBoot} from "./guest.mjs?v=linux-4";
+import {tracks,catalog,available,trackName,findIncident,matchIncidents} from "./catalog.mjs?v=linux-4";
+import {cleanProgress,readProgress,saveProgress,recordProgress,progressSummary} from "./progress.mjs?v=linux-4";
+import {unlockedBadges,captionFor,downloadBadge,badgeName} from "./rewards.mjs?v=linux-4";
 import {accountRequest} from "./accounts.mjs";
 import {launchUrl,legacyDestination,badgeElementId,badgeUrl,completedRepairCopy} from "./routes.mjs?v=celebration-2";
 
 const redirectTo=legacyDestination(window.location.href);
 if(redirectTo)window.location.replace(redirectTo);
-import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs";
+import {submissionUrl,fetchLeaderboard} from "./leaderboard.mjs?v=linux-4";
 
 const by = id => document.getElementById(id);
 const page = document.body.dataset.page;
@@ -536,7 +536,7 @@ async function boot(){
   status("Downloading assets"); note("Booting your private browser guest. Keep this tab open.");
   try{
     const [labctl,start]=await Promise.all(["labctl","start.sh"].map(async name=>{
-      const r=await fetch(dir+name); if(!r.ok) throw new Error();
+      const r=await fetch(dir+name+"?v=linux-4"); if(!r.ok) throw new Error();
       return new Uint8Array(await r.arrayBuffer());
     }));
     if(key!==generation)return;

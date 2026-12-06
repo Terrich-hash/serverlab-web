@@ -20,6 +20,8 @@ const config = "/root/serverlab/upstream.conf"
 const expected = "{\"service\":\"inventory\",\"status\":\"ok\"}\n"
 const inventoryAddress = "127.0.0.1:9000"
 const gatewayAddress = "127.0.0.1:8080"
+const stockPath = "/tmp/serverlab-inventory/stock.json"
+const stockGroup = 2001
 
 func target() (string, error) {
 	raw, err := os.ReadFile(config)
@@ -33,11 +35,37 @@ func target() (string, error) {
 	return "127.0.0.1:" + port, nil
 }
 
-func inventory() {
+func inventory(checkStock bool) {
+	if checkStock {
+		// Run this incident's HTTP service with real unprivileged credentials.
+		if err := syscall.Setgroups([]int{}); err != nil {
+			log.Fatal(err)
+		}
+		if err := syscall.Setgid(stockGroup); err != nil {
+			log.Fatal(err)
+		}
+		if err := syscall.Setuid(stockGroup); err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("inventory worker uid=%d gid=%d", os.Geteuid(), os.Getegid())
+	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/health" && r.URL.Path != "/" {
 			http.NotFound(w, r)
 			return
+		}
+		if checkStock {
+			stock, err := os.ReadFile(stockPath)
+			if err != nil {
+				log.Printf("cannot read stock snapshot: %v", err)
+				http.Error(w, "503 Inventory Unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			if string(stock) != expected {
+				log.Printf("invalid stock snapshot: %s", stockPath)
+				http.Error(w, "503 Inventory Unavailable", http.StatusServiceUnavailable)
+				return
+			}
 		}
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprint(w, expected)
@@ -127,17 +155,38 @@ func probe(verify bool) {
 			fmt.Fprintln(os.Stderr, "NOT RECOVERED")
 			os.Exit(1)
 		}
+		if os.Getenv("SERVERLAB_SCENARIO") == "stock-permissions" {
+			if err := checkStockPermissions(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				fmt.Fprintln(os.Stderr, "NOT RECOVERED")
+				os.Exit(1)
+			}
+		}
 		fmt.Println("REPAIR VERIFIED")
 	}
 }
 
+func checkStockPermissions() error {
+	fi, err := os.Lstat(stockPath)
+	if err != nil {
+		return err
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok || !fi.Mode().IsRegular() || fi.Mode() != 0640 || st.Uid != 0 || st.Gid != stockGroup {
+		return fmt.Errorf("make the stock snapshot readable only by its owner and service group; preserve its ownership")
+	}
+	return nil
+}
+
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("usage: labctl inventory|gateway|gateway-spool|probe|check")
+		log.Fatal("usage: labctl inventory|inventory-stock|gateway|gateway-spool|probe|check")
 	}
 	switch os.Args[1] {
 	case "inventory":
-		inventory()
+		inventory(false)
+	case "inventory-stock":
+		inventory(true)
 	case "gateway":
 		gateway(false)
 	case "gateway-spool":
